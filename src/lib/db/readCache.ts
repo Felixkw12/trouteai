@@ -263,12 +263,21 @@ export function getModelCatalogCacheVersion(): number {
  * cache must still be fully cleared since overlapping filter results
  * cannot be selectively invalidated).
  */
+let pricingVersion = 0;
+/** Changes every time the pricing is changed or reset; lets a reader keep a derived copy. */
+export function getPricingVersion(): number {
+  return pricingVersion;
+}
+
 export function invalidateDbCache(
   scope?: "settings" | "pricing" | "connections" | "combos" | "nodes",
   id?: string
 ): void {
   if (!scope || scope === "settings") settingsCache.invalidate();
-  if (!scope || scope === "pricing") pricingCache.invalidate();
+  if (!scope || scope === "pricing") {
+    pricingCache.invalidate();
+    pricingVersion++;
+  }
   if (!scope || scope === "connections") {
     connectionsCache.invalidate();
     rawConnectionsCache.invalidate();

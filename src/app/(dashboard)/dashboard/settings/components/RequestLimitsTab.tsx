@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Card } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock } from "@/shared/components/easy";
 import {
   DEFAULT_REQUEST_BODY_LIMIT_MB,
   MAX_REQUEST_BODY_LIMIT_MB,
@@ -107,55 +108,55 @@ export default function RequestLimitsTab() {
   }, [dirty, t, validationError, value]);
 
   return (
-    <Card className="p-6 mt-4">
-      <div className="flex flex-col gap-3">
-        <div>
-          <p className="font-medium">{t("requestBodyLimitTitle")}</p>
-          <p className="text-sm text-text-muted mt-1">{t("requestBodyLimitDescription")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <label htmlFor="request-body-limit-mb" className="sr-only">
-            {t("requestBodyLimitInputLabel")}
-          </label>
-          <input
-            id="request-body-limit-mb"
-            type="number"
-            min={MIN_REQUEST_BODY_LIMIT_MB}
-            max={MAX_REQUEST_BODY_LIMIT_MB}
-            step={1}
-            value={value}
-            onChange={(event) => {
-              setValue(event.target.value);
-              setMessage(null);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" && dirty) void saveLimit();
-            }}
-            className="w-32 px-3 py-1.5 rounded bg-surface-2 border border-border text-sm text-text-primary"
-            disabled={loading || saving}
-          />
-          <span className="text-xs text-text-muted">MB</span>
-          <Button
-            size="sm"
-            variant="primary"
-            disabled={loading || Boolean(validationError) || !dirty}
-            onClick={saveLimit}
-          >
-            {saving ? t("requestBodyLimitSaving") : t("requestBodyLimitSave")}
-          </Button>
+    <section>
+      <GroupHead title={t("expertLimitsGroup")} />
+      <Rows>
+        <FieldBlock title={t("requestBodyLimitTitle")} sub={t("requestBodyLimitDescription")}>
+          <div className="flex items-center gap-3">
+            <label htmlFor="request-body-limit-mb" className="sr-only">
+              {t("requestBodyLimitInputLabel")}
+            </label>
+            <input
+              id="request-body-limit-mb"
+              type="number"
+              min={MIN_REQUEST_BODY_LIMIT_MB}
+              max={MAX_REQUEST_BODY_LIMIT_MB}
+              step={1}
+              value={value}
+              onChange={(event) => {
+                setValue(event.target.value);
+                setMessage(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === "Enter" && dirty) void saveLimit();
+              }}
+              className="min-h-[var(--tap)] w-32 rounded-control border border-border-strong bg-surface px-3 text-[16px] text-text-main focus:border-primary focus:outline-none sm:text-sm"
+              disabled={loading || saving}
+            />
+            <span className="text-xs text-text-muted">MB</span>
+            <Button
+              variant="primary"
+              disabled={loading || Boolean(validationError) || !dirty}
+              onClick={saveLimit}
+            >
+              {saving ? t("requestBodyLimitSaving") : t("requestBodyLimitSave")}
+            </Button>
+          </div>
           {dirty && (
-            <span className="text-xs text-text-muted">
+            <p className="mt-2 text-xs text-text-muted">
               {t("requestBodyLimitCurrent", { value: savedValue })}
-            </span>
+            </p>
           )}
-        </div>
-        {validationError && <p className="text-xs text-error">{validationError}</p>}
-        {message && (
-          <p className={`text-xs ${message.type === "success" ? "text-success" : "text-error"}`}>
-            {message.text}
-          </p>
-        )}
-      </div>
-    </Card>
+          {validationError && <p className="mt-2 text-xs text-error">{validationError}</p>}
+          {message && (
+            <p
+              className={`mt-2 text-xs ${message.type === "success" ? "text-success" : "text-error"}`}
+            >
+              {message.text}
+            </p>
+          )}
+        </FieldBlock>
+      </Rows>
+    </section>
   );
 }

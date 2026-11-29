@@ -28,8 +28,8 @@ export default function Card({
     none: "",
     xs: "p-3",
     sm: "p-4",
-    md: "p-5",
-    lg: "p-6",
+    md: "p-4 wide:p-5",
+    lg: "p-5 wide:p-6",
   };
 
   return (
@@ -49,13 +49,13 @@ export default function Card({
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-3 min-w-0">
             {icon && (
-              <div className="flex size-8 shrink-0 items-center justify-center rounded-control border border-border bg-surface-2 text-text-muted">
+              <div className="flex size-[34px] shrink-0 items-center justify-center rounded-control bg-surface-2 text-text-muted">
                 <span className="material-symbols-outlined text-[18px]">{icon}</span>
               </div>
             )}
             <div className="min-w-0">
-              {title && <h3 className="text-sm font-semibold text-text-main">{title}</h3>}
-              {subtitle && <p className="text-xs text-text-muted mt-0.5">{subtitle}</p>}
+              {title && <h3 className="text-[15px] font-[650] text-text-main">{title}</h3>}
+              {subtitle && <p className="text-[12.5px] text-text-muted mt-0.5">{subtitle}</p>}
             </div>
           </div>
           {action}
@@ -74,7 +74,7 @@ interface CardSectionProps extends React.HTMLAttributes<HTMLDivElement> {
 Card.Section = function CardSection({ children, className, ...props }: CardSectionProps) {
   return (
     <div
-      className={cn("p-4 rounded-control", "bg-surface-2/50", "border border-border", className)}
+      className={cn("p-4 rounded-[12px]", "bg-surface-2", "border border-border", className)}
       {...props}
     >
       {children}

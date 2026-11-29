@@ -353,6 +353,16 @@ export async function getModelInfo(modelStr) {
  * @returns {Promise<Object|null>} Full combo object or null if not a combo
  */
 export async function getCombo(modelStr) {
+  // A combo asked for with the long-context suffix ("name[1m]") is the combo "name".
+  if (typeof modelStr === "string" && modelStr.endsWith("[1m]")) {
+    const whole = await getComboExact(modelStr);
+    if (whole) return whole;
+    return getComboExact(modelStr.slice(0, -4).trim());
+  }
+  return getComboExact(modelStr);
+}
+
+async function getComboExact(modelStr) {
   // Try exact match first (supports combos actually named "combo/ANY")
   let combo = await getComboByName(modelStr);
   if (combo && combo.models && combo.models.length > 0) {
@@ -413,4 +423,29 @@ export async function getComboForModel(modelStr) {
   }
 
   return null;
+}
+
+/**
+ * The names of the combos, for the sentence that tells a person what can be asked for when no
+ * account serves the name they sent.
+ */
+export async function listComboNames(): Promise<string[]> {
+  try {
+    const { getCombos } = await import("@/lib/localDb");
+    const all = (await getCombos()) as Array<{ name?: unknown; models?: unknown[] }>;
+    return all
+      .filter((c) => typeof c?.name === "string" && Array.isArray(c.models) && c.models.length > 0)
+      .map((c) => String(c.name));
+  } catch {
+    return [];
+  }
+}
+
+/** The one sentence for a name that no combo and no connected account serves. It starts with "Model not found" so callers that match on those words (Hoprig's provider check) still tell a missing model. */
+export function noServeSentence(modelStr: string, comboNames: string[]): string {
+  const shown = comboNames.slice(0, 8).join(", ");
+  const more = comboNames.length > 8 ? ", ..." : "";
+  return comboNames.length > 0
+    ? `Model not found: no combo or account serves '${modelStr}'. Your combos: ${shown}${more}. Make a combo named '${modelStr}' or use one of these.`
+    : `Model not found: no combo or account serves '${modelStr}'. Add an account, then make a combo named '${modelStr}' or ask for one of its models.`;
 }

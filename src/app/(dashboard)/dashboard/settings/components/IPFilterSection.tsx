@@ -1,7 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, Button, Input } from "@/shared/components";
+import type { ReactNode } from "react";
+import { Button, Input } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 const MODES = [
@@ -11,7 +13,8 @@ const MODES = [
   { value: "whitelist-priority", labelKey: "ipModeWhitelistPriority", icon: "priority_high" },
 ];
 
-export default function IPFilterSection() {
+/** The addresses group; `children` are more rows of the same group (browser origins). */
+export default function IPFilterSection({ children }: { children?: ReactNode }) {
   const [config, setConfig] = useState({
     enabled: false,
     mode: "blacklist",
@@ -73,66 +76,90 @@ export default function IPFilterSection() {
 
   const activeMode = !config.enabled ? "disabled" : config.mode;
 
-  return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            security
-          </span>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-text-main">{t("ipAccessControl")}</h3>
-          <p className="text-sm text-text-muted">{t("ipAccessControlDesc")}</p>
-        </div>
-      </div>
+  const removeBtn = (label: string, icon: string, onClick: () => void, cls = "") => (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={`easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2 ${cls}`}
+    >
+      <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+        {icon}
+      </span>
+    </button>
+  );
 
-      {/* Mode selector */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-5">
-        {MODES.map((m) => (
-          <button
-            key={m.value}
-            onClick={() => setMode(m.value)}
-            disabled={loading}
-            className={`flex flex-col items-center gap-1.5 p-3 rounded-lg border text-center transition-all ${
-              activeMode === m.value
-                ? "border-primary/30 bg-primary/10"
-                : "border-border/50 hover:border-border hover:bg-surface/30"
-            }`}
+  const ipRows = (list: string[], kind: "blacklist" | "whitelist") =>
+    list.length > 0 && (
+      <>
+        <p data-easy="row" className="px-4 pb-1 pt-3 text-xs font-[650] text-text-muted">
+          {kind === "blacklist"
+            ? t("blocked", { count: list.length })
+            : t("allowed", { count: list.length })}
+        </p>
+        {list.map((ip) => (
+          <div
+            key={`${kind}:${ip}`}
+            data-easy="row"
+            className="flex min-h-12 items-center gap-2 ps-4 pe-1"
           >
             <span
-              className={`material-symbols-outlined text-[20px] ${
-                activeMode === m.value ? "text-primary-text" : "text-text-muted"
-              }`}
+              className={`min-w-0 flex-1 break-all font-mono text-[13px] ${kind === "blacklist" ? "text-error" : "text-success"}`}
             >
-              {m.icon}
+              {ip}
             </span>
-            <span
-              className={`text-xs font-medium ${activeMode === m.value ? "text-primary-text" : "text-text-muted"}`}
-            >
-              {t(m.labelKey)}
-            </span>
-          </button>
+            {removeBtn(`${t("remove")} ${ip}`, "close", () => removeIP(ip, kind))}
+          </div>
         ))}
-      </div>
+      </>
+    );
 
-      {config.enabled && (
-        <div className="flex flex-col gap-4">
-          {/* Add IP */}
-          <div className="flex flex-col sm:flex-row gap-2 items-stretch sm:items-end">
-            <div className="flex-1">
-              <Input
-                label={t("addIpAddress")}
-                placeholder={t("ipAddressPlaceholder")}
-                value={newIP}
-                onChange={(e) => setNewIP(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && addIP()}
-              />
-            </div>
-            <div className="flex gap-1 pb-[2px]">
+  return (
+    <section>
+      <GroupHead title={t("networkGroup")} />
+      <Rows>
+        <FieldBlock title={t("ipAccessControl")} sub={t("ipAccessControlDesc")}>
+          <div
+            role="radiogroup"
+            aria-label={t("ipAccessControl")}
+            className="grid grid-cols-2 gap-2 wide:grid-cols-4"
+          >
+            {MODES.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                role="radio"
+                aria-checked={activeMode === m.value}
+                onClick={() => setMode(m.value)}
+                disabled={loading}
+                className={`flex min-h-11 items-center justify-center gap-2 rounded-control border px-3 py-2 text-center text-[13px] font-medium transition-all ${
+                  activeMode === m.value
+                    ? "border-primary/50 bg-primary/5 text-primary-text ring-1 ring-primary/20"
+                    : "border-border-strong text-text-muted hover:bg-surface-2"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  {m.icon}
+                </span>
+                {t(m.labelKey)}
+              </button>
+            ))}
+          </div>
+        </FieldBlock>
+
+        {config.enabled && (
+          <FieldBlock title={t("addIpAddress")}>
+            <Input
+              placeholder={t("ipAddressPlaceholder")}
+              value={newIP}
+              onChange={(e) => setNewIP(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addIP()}
+            />
+            <div className="mt-2.5 flex gap-2">
               <Button
-                size="sm"
                 variant={listTarget === "blacklist" ? "danger" : "secondary"}
+                className="flex-1"
                 onClick={() => {
                   setListTarget("blacklist");
                   if (newIP.trim()) addIP();
@@ -141,8 +168,8 @@ export default function IPFilterSection() {
                 {t("block")}
               </Button>
               <Button
-                size="sm"
                 variant={listTarget === "whitelist" ? "primary" : "secondary"}
+                className="flex-1"
                 onClick={() => {
                   setListTarget("whitelist");
                   if (newIP.trim()) addIP();
@@ -151,92 +178,39 @@ export default function IPFilterSection() {
                 {t("allow")}
               </Button>
             </div>
-          </div>
+          </FieldBlock>
+        )}
 
-          {/* Blacklist */}
-          {config.blacklist.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-text-muted mb-2">
-                {t("blocked", { count: config.blacklist.length })}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {config.blacklist.map((ip) => (
-                  <span
-                    key={ip}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono
-                               bg-error/10 text-error border border-error/20"
-                  >
-                    {ip}
-                    <button onClick={() => removeIP(ip, "blacklist")} className="hover:text-error">
-                      <span className="material-symbols-outlined text-[14px]">close</span>
-                    </button>
+        {config.enabled && ipRows(config.blacklist, "blacklist")}
+        {config.enabled && ipRows(config.whitelist, "whitelist")}
+
+        {config.enabled && config.tempBans.length > 0 && (
+          <>
+            <p data-easy="row" className="px-4 pb-1 pt-3 text-xs font-[650] text-text-muted">
+              {t("temporaryBans", { count: config.tempBans.length })}
+            </p>
+            {config.tempBans.map((ban) => (
+              <div
+                key={ban.ip}
+                data-easy="row"
+                className="flex min-h-12 items-center gap-2 ps-4 pe-1"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block break-all font-mono text-[13px] text-warning">
+                    {ban.ip}
                   </span>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Whitelist */}
-          {config.whitelist.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-text-muted mb-2">
-                {t("allowed", { count: config.whitelist.length })}
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {config.whitelist.map((ip) => (
-                  <span
-                    key={ip}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono
-                               bg-success/10 text-success border border-success/20"
-                  >
-                    {ip}
-                    <button
-                      onClick={() => removeIP(ip, "whitelist")}
-                      className="hover:text-success"
-                    >
-                      <span className="material-symbols-outlined text-[14px]">close</span>
-                    </button>
+                  <span className="block break-words text-[12.5px] text-text-muted">
+                    {ban.reason} · {t("minLeft", { min: Math.ceil(ban.remainingMs / 60000) })}
                   </span>
-                ))}
+                </span>
+                {removeBtn(`${t("remove")} ${ban.ip}`, "delete", () => removeBan(ban.ip))}
               </div>
-            </div>
-          )}
+            ))}
+          </>
+        )}
 
-          {/* Temp Bans */}
-          {config.tempBans.length > 0 && (
-            <div>
-              <p className="text-xs font-medium text-text-muted mb-2">
-                {t("temporaryBans", { count: config.tempBans.length })}
-              </p>
-              <div className="flex flex-col gap-1.5">
-                {config.tempBans.map((ban) => (
-                  <div
-                    key={ban.ip}
-                    className="flex items-center justify-between gap-2 px-3 py-2 rounded-lg
-                               bg-warning/5 border border-warning/20 text-sm"
-                  >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="font-mono text-xs text-warning shrink-0">{ban.ip}</span>
-                      <span className="text-xs text-text-muted truncate">— {ban.reason}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-text-muted tabular-nums">
-                        {t("minLeft", { min: Math.ceil(ban.remainingMs / 60000) })}
-                      </span>
-                      <button
-                        onClick={() => removeBan(ban.ip)}
-                        className="text-text-muted hover:text-warning"
-                      >
-                        <span className="material-symbols-outlined text-[16px]">delete</span>
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </Card>
+        {children}
+      </Rows>
+    </section>
   );
 }

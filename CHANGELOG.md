@@ -3,6 +3,86 @@
 What changed in each TRouteAI release. Update with `trouteai update`; on a hosting panel,
 deploy again.
 
+## 1.1.0 (2026-11-29): a new look, a menu of ten, plain words, true cache figures
+
+This is more than a patch: every page is drawn again and the words are new. Your accounts, combos, keys, password and settings are kept on update, and every old
+address still opens its page. Menu presets are gone: a menu choice now covers the ten items only,
+and the simple menu of 1.0.12 and 1.0.13 now shows all ten.
+
+### The new look
+
+- **A menu of ten.** Home, Accounts, Keys, Combos, Usage, Logs, Limits, Costs, Health and Settings.
+  On a phone the bar shows five of them and a **More** tab that lists the rest and finds any page or
+  tab by name. The wide menu shows the same ten.
+- **Every other page lives inside one of the ten, as a tab or a row.** Activity, Audit log, Proxy
+  log, Console and Timeline are tabs of Logs. Combo health, Cache health (now one page with
+  Cache) and Provider stats are tabs of Usage. Utilization and Quota sharing are tabs of Limits.
+  Prices and Budgets are tabs of Costs. Runtime is a tab of Health. Endpoint, Live view and Try a
+  route belong to Home and Combos, Proxy is a row of Settings, and Settings is one page with three
+  open groups.
+- **Old addresses and bookmarks keep working.** The old Usage address opens Usage (its limits tab
+  opens Limits); every other old address lands on its page or the tab that took it.
+- **One look for every page.** Shared parts: a page head that shows the title once, titled groups
+  of rows, number tiles, switch rows, field blocks, closed folds for developer detail, and tables
+  that scroll inside their own box on a phone. Press areas are 44 px high on touch, tabs scroll
+  and show where there is more, and the dark and light button is in every head. The Playground
+  fits the phone screen.
+- **Plain words.** About 1,800 texts were rewritten and about 230 added, for a person, not a programmer: one word for a
+  limit, one for answer time, strategies named plainly with the technical name small beside them,
+  and no storage or format code on the pages.
+
+### The cache, told truly
+
+- **The cache figures are only what the upstream reported.** In Claude-form answers made from
+  an OpenAI-form or Gemini upstream, when the upstream says nothing about its prompt cache, the
+  answer carries no figure (null) instead of a made-up 0, and a header of the gateway's own
+  (`x-trouteai-prompt-cache`) says whether the upstream reported it. On a streamed answer the header
+  says `at-end` and the last event of the stream carries the figures. When the upstream does
+  report, the figure is passed on in whichever form it used. The web search stand-in (for a
+  provider without native search) still counts 0.
+- A conversation keeps one account and an unchanged prompt prefix, so a warm cache stays warm
+  (checked with three accounts and three conversations).
+
+### New
+
+- **`GET /api/health/ready`** says truly whether the gateway can answer a request now, without
+  sending one: starting, stopping, database, no account, every account unavailable, or the model's
+  provider has no usable account. It is open and shows only counts.
+
+### Fixed, found by a real run
+
+- **After a 429 the answer tells the true wait.** The wait in `Retry-After` and "reset after" is
+  now the longer of the model's pause and the account's pause, so a client that waits as told is
+  not refused again.
+- **A combo asked for as `name[1m]` is found.** Before it answered "Unable to determine provider".
+- **A name nobody serves is answered in one sentence.** A Claude fallback name that no combo or
+  account serves now answers 404 with your combos listed, not a message naming providers you never
+  added.
+- **An image to a model of your own compatible account is sent.** Before, the combo refused it as
+  "no model accepts images" because the gateway has no vision flag for a model it does not know.
+  The upstream still says no if it cannot see. The hint now says what to change.
+- **No account, no auto combos listed.** `/v1/models` no longer lists the built-in auto combos when
+  there is no account that could answer them.
+- **Health no longer says "All systems operational" with no account** or with issues listed
+  below. It says "No account yet", "No account can answer right now" or how many things need a
+  look.
+- **A cut answer is told in plain words** ("The account closed the answer early"), without the
+  internal code.
+- **The request log line shows the name of the account's address**, not its internal id in capitals,
+  and a combo's diagnostics name the provider of an account that is used up.
+- **The old Usage address** opened Logs; it now opens Usage.
+
+Faster than before, and what is still so: the gateway now does less work for every request. It no
+longer rebuilds the price list and the model capabilities for each request, it keeps its database
+statements instead of compiling them again, and it no longer reads the feature-flag settings, the
+synced model capabilities and an unchanged circuit-breaker state, or writes that state, again for
+every request. No answer, limit decision or recorded value changes. Measured on a test server with a
+stand-in upstream that answers in about 2 ms: the time to the first byte of a request alone fell from
+about 35 to 47 ms (1.0.13) to about 29 to 39 ms, and with twenty requests at once the average first byte
+fell from about 670 to 830 ms to about 380 to 490 ms. Still so: one process works requests off one
+after another, about 30 ms each, so with twenty clients at once the first byte can take up to about
+half a second. The provider's own answer time (often seconds) is not the gateway's and is not changed.
+
 ## 1.0.13 (2026-11-27): easier pages, a sign-in link, a stricter local rule
 
 Version 1.0.12 was tagged but never published: its release stopped at a failing test, so

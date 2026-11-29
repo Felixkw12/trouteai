@@ -3,7 +3,8 @@
 import { confirmDialog } from "./ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Button, Card, Input, Select, Toggle } from "@/shared/components";
+import { Button, Input, Select, Toggle } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock, Fold } from "@/shared/components/easy";
 
 type RuleScope = "global" | "apiKey" | "combo" | "model" | "connection";
 type TargetKind = "keep" | "model" | "combo";
@@ -296,10 +297,18 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
     label: t(`scope.${scope}`),
   }));
 
+  const iconBtn =
+    "easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2";
+  const setF = (patch: Partial<FormState>) => setForm({ ...form, ...patch });
+
   return (
-    <Card title={apiKeyId ? t("apiKeyTitle") : t("title")} subtitle={t("subtitle")} icon="route">
-      <div className="space-y-5">
-        <div className="grid gap-3 md:grid-cols-3">
+    <section>
+      <GroupHead title={apiKeyId ? t("apiKeyTitle") : t("title")} count={visibleRules.length} />
+      <Rows>
+        <p data-easy="row" className="px-4 py-3 text-[12.5px] leading-snug text-text-muted">
+          {t("subtitle")}
+        </p>
+        <div data-easy="row" className="grid gap-3 px-4 py-3 sm:grid-cols-3">
           <Input
             label={t("filterSearch")}
             value={search}
@@ -324,90 +333,124 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
             ]}
           />
         </div>
-
-        <div className="space-y-2">
-          {visibleRules.length === 0 && <p className="text-sm text-text-muted">{t("empty")}</p>}
-          {visibleRules.map((rule) => (
-            <div
-              key={rule.id}
-              className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-3"
-            >
+        {visibleRules.length === 0 && (
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted">
+            {t("empty")}
+          </p>
+        )}
+        {visibleRules.map((rule) => (
+          <div
+            key={rule.id}
+            data-easy="row"
+            className={`flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 ${
+              rule.enabled ? "" : "opacity-60"
+            }`}
+          >
+            <div className="min-w-0 flex-1">
+              <span className="block break-words text-[13.5px] font-[550] text-text-main">
+                {rule.name}
+              </span>
+              <span className="block break-words text-[12.5px] leading-snug text-text-muted">
+                {t(`scope.${rule.scope}`)} · {rule.modelPattern || t("allModels")} ·{" "}
+                {rule.sourceEffort} →{" "}
+                {rule.targetKind === "keep"
+                  ? t("keepModel")
+                  : rule.targetModel || rule.targetComboId}{" "}
+                · {t(`mode.${rule.effortMode}`)}
+                {rule.targetEffort ? ` ${rule.targetEffort}` : ""} ·{" "}
+                {t("priorityShort", { value: rule.priority })}
+              </span>
+            </div>
+            <div className="flex shrink-0 items-center gap-1">
               <Toggle
                 checked={rule.enabled}
                 onChange={() => toggle(rule)}
-                size="sm"
                 ariaLabel={t("toggleAria", { name: rule.name })}
               />
-              <div className="min-w-0 flex-1">
-                <p className="font-medium text-text-main">{rule.name}</p>
-                <p className="text-xs text-text-muted">
-                  {t(`scope.${rule.scope}`)} · {rule.modelPattern || t("allModels")} ·{" "}
-                  {rule.sourceEffort} →{" "}
-                  {rule.targetKind === "keep"
-                    ? t("keepModel")
-                    : rule.targetModel || rule.targetComboId}{" "}
-                  · {t(`mode.${rule.effortMode}`)}
-                  {rule.targetEffort ? ` ${rule.targetEffort}` : ""} ·{" "}
-                  {t("priorityShort", { value: rule.priority })}
-                </p>
-              </div>
-              <Button size="sm" variant="ghost" icon="edit" onClick={() => edit(rule)}>
-                {t("edit")}
-              </Button>
-              <Button size="sm" variant="danger" icon="delete" onClick={() => remove(rule.id)}>
-                {t("delete")}
-              </Button>
+              <button
+                type="button"
+                onClick={() => edit(rule)}
+                className={`${iconBtn} hover:text-text-main`}
+                title={t("edit")}
+                aria-label={t("edit")}
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  edit
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => remove(rule.id)}
+                className={`${iconBtn} hover:text-error`}
+                title={t("delete")}
+                aria-label={t("delete")}
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  delete
+                </span>
+              </button>
             </div>
-          ))}
-        </div>
+          </div>
+        ))}
+      </Rows>
 
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <GroupHead title={editingId ? t("saveChanges") : t("add")} />
+      <Rows>
+        <FieldBlock title={t("name")}>
+          <Input value={form.name} onChange={(e) => setF({ name: e.target.value })} required />
+        </FieldBlock>
+        <FieldBlock title={t("description")}>
+          <Input value={form.description} onChange={(e) => setF({ description: e.target.value })} />
+        </FieldBlock>
+        <FieldBlock title={t("priority")}>
           <Input
-            label={t("name")}
-            value={form.name}
-            onChange={(e) => setForm({ ...form, name: e.target.value })}
-            required
+            type="number"
+            className="w-28"
+            value={form.priority}
+            onChange={(e) => setF({ priority: e.target.value })}
           />
-          <Input
-            label={t("description")}
-            value={form.description}
-            onChange={(e) => setForm({ ...form, description: e.target.value })}
-          />
-          {!apiKeyId && (
+        </FieldBlock>
+      </Rows>
+
+      <GroupHead title={t("groupWhen")} />
+      <Rows>
+        {!apiKeyId && (
+          <FieldBlock title={t("scopeLabel")}>
             <Select
-              label={t("scopeLabel")}
               value={form.scope}
               onChange={(e) =>
-                setForm({
-                  ...form,
+                setF({
                   scope: e.target.value as RuleScope,
                   targetKind: e.target.value === "connection" ? "keep" : form.targetKind,
                 })
               }
               options={scopeOptions}
             />
-          )}
-          {form.scope === "apiKey" && !apiKeyId && (
+          </FieldBlock>
+        )}
+        {form.scope === "apiKey" && !apiKeyId && (
+          <FieldBlock title={t("apiKey")}>
             <Select
-              label={t("apiKey")}
               value={form.apiKeyId}
-              onChange={(e) => setForm({ ...form, apiKeyId: e.target.value })}
+              onChange={(e) => setF({ apiKeyId: e.target.value })}
               options={keys.map((key) => ({ value: key.id, label: key.name }))}
             />
-          )}
-          {form.scope === "combo" && (
+          </FieldBlock>
+        )}
+        {form.scope === "combo" && (
+          <FieldBlock title={t("sourceCombo")}>
             <Select
-              label={t("sourceCombo")}
               value={form.comboId}
-              onChange={(e) => setForm({ ...form, comboId: e.target.value })}
+              onChange={(e) => setF({ comboId: e.target.value })}
               options={combos.map((combo) => ({ value: combo.id, label: combo.name }))}
             />
-          )}
-          {form.scope === "connection" && (
+          </FieldBlock>
+        )}
+        {form.scope === "connection" && (
+          <FieldBlock title={t("connection")}>
             <Select
-              label={t("connection")}
               value={form.connectionId}
-              onChange={(e) => setForm({ ...form, connectionId: e.target.value })}
+              onChange={(e) => setF({ connectionId: e.target.value })}
               options={connections.map((connection) => ({
                 value: connection.id,
                 label:
@@ -416,21 +459,23 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
                   `${connection.provider} · ${connection.id.slice(0, 8)}`,
               }))}
             />
-          )}
-          {(form.scope === "model" || form.scope === "apiKey") && (
+          </FieldBlock>
+        )}
+        {(form.scope === "model" || form.scope === "apiKey") && (
+          <FieldBlock title={t("sourceModel")}>
             <Input
-              label={t("sourceModel")}
               value={form.modelPattern}
-              onChange={(e) => setForm({ ...form, modelPattern: e.target.value })}
+              onChange={(e) => setF({ modelPattern: e.target.value })}
               placeholder={
                 form.scope === "apiKey" ? t("sourceModelOptional") : t("sourceModelExample")
               }
             />
-          )}
+          </FieldBlock>
+        )}
+        <FieldBlock title={t("sourceEffort")}>
           <Select
-            label={t("sourceEffort")}
             value={form.sourceEffort}
-            onChange={(e) => setForm({ ...form, sourceEffort: e.target.value })}
+            onChange={(e) => setF({ sourceEffort: e.target.value })}
             options={[
               { value: "any", label: t("any") },
               { value: "missing", label: t("missing") },
@@ -440,93 +485,100 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
               })),
             ]}
           />
+        </FieldBlock>
+        <FieldBlock title={t("requestTags")}>
           <Input
-            label={t("requestTags")}
             value={form.requestTags}
-            onChange={(e) => setForm({ ...form, requestTags: e.target.value })}
+            onChange={(e) => setF({ requestTags: e.target.value })}
             placeholder={t("requestTagsExample")}
           />
+        </FieldBlock>
+        <FieldBlock title={t("tagMode")}>
           <Select
-            label={t("tagMode")}
             value={form.tagMatchMode}
-            onChange={(e) => setForm({ ...form, tagMatchMode: e.target.value as "any" | "all" })}
+            onChange={(e) => setF({ tagMatchMode: e.target.value as "any" | "all" })}
             options={[
               { value: "any", label: t("any") },
               { value: "all", label: t("all") },
             ]}
           />
+        </FieldBlock>
+      </Rows>
+
+      <GroupHead title={t("groupThen")} />
+      <Rows>
+        <FieldBlock title={t("effortMode")}>
           <Select
-            label={t("effortMode")}
             value={form.effortMode}
-            onChange={(e) => setForm({ ...form, effortMode: e.target.value as EffortMode })}
+            onChange={(e) => setF({ effortMode: e.target.value as EffortMode })}
             options={["inherit", "default", "force"].map((mode) => ({
               value: mode,
               label: t(`mode.${mode}`),
             }))}
           />
-          {form.effortMode !== "inherit" && (
+        </FieldBlock>
+        {form.effortMode !== "inherit" && (
+          <FieldBlock title={t("targetEffort")}>
             <Select
-              label={t("targetEffort")}
               value={form.targetEffort}
-              onChange={(e) => setForm({ ...form, targetEffort: e.target.value })}
+              onChange={(e) => setF({ targetEffort: e.target.value })}
               options={effortOptions}
             />
-          )}
+          </FieldBlock>
+        )}
+        <FieldBlock title={t("routingTarget")}>
           <Select
-            label={t("routingTarget")}
             value={form.scope === "connection" ? "keep" : form.targetKind}
             disabled={form.scope === "connection"}
-            onChange={(e) => setForm({ ...form, targetKind: e.target.value as TargetKind })}
+            onChange={(e) => setF({ targetKind: e.target.value as TargetKind })}
             options={[
               { value: "keep", label: t("keepModel") },
               { value: "model", label: t("otherModel") },
               { value: "combo", label: t("combo") },
             ]}
           />
-          {form.targetKind === "model" && form.scope !== "connection" && (
-            <Input
-              label={t("targetModel")}
-              value={form.targetModel}
-              onChange={(e) => setForm({ ...form, targetModel: e.target.value })}
-            />
-          )}
-          {form.targetKind === "combo" && form.scope !== "connection" && (
+        </FieldBlock>
+        {form.targetKind === "model" && form.scope !== "connection" && (
+          <FieldBlock title={t("targetModel")}>
+            <Input value={form.targetModel} onChange={(e) => setF({ targetModel: e.target.value })} />
+          </FieldBlock>
+        )}
+        {form.targetKind === "combo" && form.scope !== "connection" && (
+          <FieldBlock title={t("targetCombo")}>
             <Select
-              label={t("targetCombo")}
               value={form.targetComboId}
-              onChange={(e) => setForm({ ...form, targetComboId: e.target.value })}
+              onChange={(e) => setF({ targetComboId: e.target.value })}
               options={combos.map((combo) => ({ value: combo.id, label: combo.name }))}
             />
-          )}
+          </FieldBlock>
+        )}
+        <FieldBlock title={t("budgetAction")}>
           <Select
-            label={t("budgetAction")}
             value={form.budgetAction}
-            onChange={(e) => setForm({ ...form, budgetAction: e.target.value as BudgetAction })}
+            onChange={(e) => setF({ budgetAction: e.target.value as BudgetAction })}
             options={["preserve", "remove", "set"].map((action) => ({
               value: action,
               label: t(`budget.${action}`),
             }))}
           />
-          {form.budgetAction === "set" && (
+        </FieldBlock>
+        {form.budgetAction === "set" && (
+          <FieldBlock title={t("budgetTokens")}>
             <Input
-              label={t("budgetTokens")}
               type="number"
               min="1"
+              className="w-40"
               value={form.budgetTokens}
-              onChange={(e) => setForm({ ...form, budgetTokens: e.target.value })}
+              onChange={(e) => setF({ budgetTokens: e.target.value })}
             />
-          )}
-          <Input
-            label={t("priority")}
-            type="number"
-            value={form.priority}
-            onChange={(e) => setForm({ ...form, priority: e.target.value })}
-          />
-        </div>
-        {capabilityWarning && (
-          <p className="text-sm text-amber-600 dark:text-amber-400">{capabilityWarning}</p>
+          </FieldBlock>
         )}
-        <div className="flex gap-2">
+        {capabilityWarning && (
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] text-warning">
+            {capabilityWarning}
+          </p>
+        )}
+        <div data-easy="row" className="flex flex-wrap items-center gap-2 px-4 py-3">
           <Button onClick={save} loading={saving}>
             {editingId ? t("saveChanges") : t("add")}
           </Button>
@@ -536,18 +588,23 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
             </Button>
           )}
         </div>
-        {message && <p className="text-sm text-text-muted">{message}</p>}
+        {message && (
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted" role="status">
+            {message}
+          </p>
+        )}
+      </Rows>
 
-        <div className="border-t border-border pt-5">
-          <h4 className="mb-3 font-medium text-text-main">{t("simulateTitle")}</h4>
-          <div className="grid gap-3 md:grid-cols-4">
+      <Fold title={t("simulateTitle")} flush>
+        <Rows flat>
+          <FieldBlock title={t("model")}>
             <Input
-              label={t("model")}
               value={simulator.model}
               onChange={(e) => setSimulator({ ...simulator, model: e.target.value })}
             />
+          </FieldBlock>
+          <FieldBlock title={t("effort")}>
             <Select
-              label={t("effort")}
               value={simulator.effort}
               onChange={(e) => setSimulator({ ...simulator, effort: e.target.value })}
               options={[
@@ -559,13 +616,15 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
                 })),
               ]}
             />
+          </FieldBlock>
+          <FieldBlock title={t("requestTags")}>
             <Input
-              label={t("requestTags")}
               value={simulator.requestTags}
               onChange={(e) => setSimulator({ ...simulator, requestTags: e.target.value })}
             />
+          </FieldBlock>
+          <FieldBlock title={t("transport")}>
             <Select
-              label={t("transport")}
               value={simulator.transport}
               onChange={(e) => setSimulator({ ...simulator, transport: e.target.value })}
               options={[
@@ -573,17 +632,21 @@ export default function ReasoningRoutingRules({ apiKeyId }: { apiKeyId?: string 
                 { value: "codex-ws", label: "Codex WebSocket" },
               ]}
             />
+          </FieldBlock>
+          <div data-easy="row" className="px-4 py-3">
+            <Button variant="secondary" onClick={simulate}>
+              {t("simulate")}
+            </Button>
           </div>
-          <Button className="mt-3" variant="secondary" onClick={simulate}>
-            {t("simulate")}
-          </Button>
           {simulation && (
-            <pre className="mt-3 max-h-64 overflow-auto rounded-lg bg-black/5 p-3 text-xs text-text-main dark:bg-white/5">
-              {JSON.stringify(simulation, null, 2)}
-            </pre>
+            <div data-easy="row" className="px-4 py-3">
+              <pre className="max-h-64 overflow-auto rounded-control bg-surface-2 p-3 text-xs text-text-main">
+                {JSON.stringify(simulation, null, 2)}
+              </pre>
+            </div>
           )}
-        </div>
-      </div>
-    </Card>
+        </Rows>
+      </Fold>
+    </section>
   );
 }

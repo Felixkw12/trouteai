@@ -3,9 +3,9 @@
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 
 import { useState, useEffect, useCallback, useMemo } from "react";
-import { Card, Button } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Fold, GroupHead, Row, Rows, Stat, StatGrid } from "@/shared/components/easy";
 import ProviderIcon from "@/shared/components/ProviderIcon";
-import InfoTooltip from "@/shared/components/InfoTooltip";
 import { useTranslations } from "next-intl";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 
@@ -457,109 +457,79 @@ export default function PricingTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Hero — combined header (stats + sync + how-it-works tooltip) */}
-      <Card className="p-5">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-[18px] text-text-muted"
-                aria-hidden="true"
-              >
-                payments
-              </span>
-              {t("modelPricing")}
-            </h2>
-            <InfoTooltip
-              text={`${t("pricingDescInput")} · ${t("pricingDescOutput")} · ${t("pricingDescCached")} · ${t("pricingDescReasoning")} · ${t("pricingDescCacheWrite")} · ${t("pricingDescFormula")}`}
-            />
-          </div>
-          <p className="text-text-muted text-xs hidden sm:block self-center">
-            {t("modelPricingDesc")}
-          </p>
-        </div>
+      <p className="text-sm text-text-muted">{t("modelPricingDesc")}</p>
 
-        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-4">
-          {/* Stats panel with coverage bar */}
-          <div className="rounded-lg border border-border/40 bg-bg-subtle/30 p-4">
-            <div className="grid grid-cols-4 gap-3 mb-3">
-              <HeroStat label={t("providers")} value={stats.providers} />
-              <HeroStat label={t("registry")} value={stats.totalModels} />
-              <HeroStat label={t("priced")} value={stats.pricedCount} />
-              <HeroStat label={t("pricingSourceUser")} value={stats.overriddenCount} />
-            </div>
-            <div>
-              <div className="flex items-center justify-between text-[11px] text-text-muted mb-1">
-                <span className="font-medium">
-                  {t("priced")} / {t("registry")}
-                </span>
-                <span className="tabular-nums font-semibold">{coveragePct}%</span>
-              </div>
-              <div className="h-2 rounded-sm bg-surface-2 overflow-hidden">
-                <div
-                  className={`h-full transition-[width] duration-300 ${
-                    coveragePct >= 90 ? "bg-success" : coveragePct >= 60 ? "bg-warning" : "bg-error"
-                  }`}
-                  style={{ width: `${Math.min(coveragePct, 100)}%` }}
-                />
-              </div>
-            </div>
-          </div>
+      <StatGrid>
+        <Stat label={t("providers")} value={stats.providers} />
+        <Stat label={t("registry")} value={stats.totalModels} />
+        <Stat label={t("priced")} value={stats.pricedCount} />
+        <Stat label={t("pricingSourceUser")} value={stats.overriddenCount} />
+      </StatGrid>
 
-          {/* Sync panel */}
-          <div className="rounded-lg border border-border/40 bg-bg-subtle/30 p-4 flex flex-col gap-3">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h3 className="text-sm font-semibold text-text-main">{t("pricingSyncTitle")}</h3>
-                <div className="flex items-center gap-1.5 mt-1">
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      syncStatus?.enabled ? "bg-success animate-pulse" : "bg-text-muted"
-                    }`}
-                  />
-                  <span className="text-xs text-text-main font-medium">
-                    {syncStatus?.enabled
-                      ? t("pricingAutoSyncEnabled")
-                      : t("pricingAutoSyncDisabled")}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => void clearSyncedPricing()}
-                  loading={syncing}
-                >
-                  {t("clearSyncedPricing")}
-                </Button>
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => void triggerSync()}
-                  loading={syncing}
-                >
-                  {syncing ? t("syncing") : t("syncNow")}
-                </Button>
-              </div>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-[11px]">
-              <SyncMini
-                label={t("lastSync")}
-                value={formatSyncDate(syncStatus?.lastSync || null)}
-              />
-              <SyncMini
-                label={t("syncedModels")}
-                value={String(syncStatus?.lastSyncModelCount || 0)}
-              />
-              <SyncMini
-                label={t("nextSync")}
-                value={formatSyncDate(syncStatus?.nextSync || null)}
-              />
-            </div>
-          </div>
+      <div className="rounded-card bg-surface px-4 py-3 shadow-[var(--shadow-1)]">
+        <div className="mb-1 flex items-center justify-between text-xs text-text-muted">
+          <span className="font-medium">
+            {t("priced")} / {t("registry")}
+          </span>
+          <span className="tabular-nums font-semibold">{coveragePct}%</span>
         </div>
-      </Card>
+        <div className="h-2 overflow-hidden rounded-sm bg-surface-2">
+          <div
+            className={`h-full transition-[width] duration-300 ${
+              coveragePct >= 90 ? "bg-success" : coveragePct >= 60 ? "bg-warning" : "bg-error"
+            }`}
+            style={{ width: `${Math.min(coveragePct, 100)}%` }}
+          />
+        </div>
+      </div>
+
+      <section>
+        <GroupHead title={t("pricingSyncTitle")} />
+        <Rows>
+          <Row
+            icon="sync"
+            title={syncStatus?.enabled ? t("pricingAutoSyncEnabled") : t("pricingAutoSyncDisabled")}
+            pill={{ kind: syncStatus?.enabled ? "ok" : "off", label: syncStatus?.enabled ? t("pricingSyncOn") : t("pricingSyncOff") }}
+          />
+          {(
+            [
+              [t("lastSync"), formatSyncDate(syncStatus?.lastSync || null)],
+              [t("syncedModels"), String(syncStatus?.lastSyncModelCount || 0)],
+              [t("nextSync"), formatSyncDate(syncStatus?.nextSync || null)],
+            ] as const
+          ).map(([label, value]) => (
+            <div key={label} className="flex items-start justify-between gap-4 px-4 py-3 text-sm">
+              <span className="text-text-muted">{label}</span>
+              <span className="min-w-0 break-words text-right font-medium text-text-main">{value}</span>
+            </div>
+          ))}
+          <div className="flex flex-wrap gap-2 px-4 py-3">
+            <Button variant="secondary" size="md" onClick={() => void clearSyncedPricing()} loading={syncing}>
+              {t("clearSyncedPricing")}
+            </Button>
+            <Button variant="primary" size="md" onClick={() => void triggerSync()} loading={syncing}>
+              {syncing ? t("syncing") : t("syncNow")}
+            </Button>
+          </div>
+        </Rows>
+      </section>
+
+      <Fold title={t("pricingHowCounted")}>
+        <ul className="flex flex-col gap-1.5 text-sm text-text-muted">
+          {(
+            [
+              "pricingDescInput",
+              "pricingDescOutput",
+              "pricingDescCached",
+              "pricingDescReasoning",
+              "pricingDescCacheWrite",
+              "pricingDescFormula",
+            ] as const
+          ).map((key) => (
+            <li key={key}>{t(key)}</li>
+          ))}
+        </ul>
+      </Fold>
 
       {statusMessage && (
         <div
@@ -636,7 +606,7 @@ export default function PricingTab() {
           <button
             type="button"
             onClick={() => setCoverageFilter(coverageFilter === "lt50" ? "all" : "lt50")}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-xs transition-colors cursor-pointer ${
+            className={`inline-flex min-h-11 items-center gap-1 px-3 rounded-md border text-xs transition-colors cursor-pointer ${
               coverageFilter === "lt50"
                 ? "bg-warning/15 border-warning/30 text-warning"
                 : "bg-bg-subtle border-border text-text-muted hover:text-text-main"
@@ -659,7 +629,7 @@ export default function PricingTab() {
                 setSortKey("modelsDesc");
                 setSelectedProvider(null);
               }}
-              className="inline-flex items-center gap-1 px-2 py-1 rounded-md border border-border bg-bg-subtle text-xs text-text-muted hover:text-text-main cursor-pointer"
+              className="inline-flex min-h-11 items-center gap-1 px-3 rounded-md border border-border bg-bg-subtle text-xs text-text-muted hover:text-text-main cursor-pointer"
             >
               <span className="material-symbols-outlined text-[14px]">close</span>
               {t("pricingClearFilters")}
@@ -705,7 +675,7 @@ export default function PricingTab() {
           <button
             type="button"
             onClick={() => setVisibleCount((c) => c + VISIBLE_INCREMENT)}
-            className="mt-2 mx-auto px-4 py-2 rounded-md border border-border bg-bg-subtle hover:bg-surface-2 text-sm text-text-main cursor-pointer flex items-center gap-1.5"
+            className="mt-2 mx-auto min-h-11 px-4 rounded-md border border-border bg-bg-subtle hover:bg-surface-2 text-sm text-text-main cursor-pointer flex items-center gap-1.5"
           >
             <span className="material-symbols-outlined text-[16px]">expand_more</span>
             {t("pricingShowMoreProviders", {
@@ -715,30 +685,6 @@ export default function PricingTab() {
           </button>
         )}
       </div>
-    </div>
-  );
-}
-
-function HeroStat({ label, value, accent }: { label: string; value: number; accent?: string }) {
-  return (
-    <div className="text-center">
-      <div className="text-xs font-medium text-text-muted truncate">{label}</div>
-      <div
-        className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${accent || "text-text-main"}`}
-      >
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function SyncMini({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-md border border-border/30 bg-bg-base/40 px-2 py-1.5">
-      <p className="text-xs font-medium text-text-muted truncate">{label}</p>
-      <p className="text-[11px] font-medium text-text-main mt-0.5 truncate" title={value}>
-        {value}
-      </p>
     </div>
   );
 }
@@ -816,15 +762,15 @@ function ProviderSection({
 
   return (
     <div
-      className={`border rounded-lg overflow-hidden transition-colors ${
-        isEdited ? "border-warning/40 bg-warning/5" : "border-border"
+      className={`overflow-hidden rounded-card shadow-[var(--shadow-1)] transition-colors ${
+        isEdited ? "bg-warning-soft" : "bg-surface"
       }`}
     >
       <button
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-3 px-4 py-3 hover:bg-bg-hover/50 transition-colors text-left"
+        className="flex min-h-11 w-full flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 text-left transition-colors hover:bg-surface-2"
       >
-        <div className="flex items-center gap-3 min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 basis-56 flex-wrap items-center gap-x-3 gap-y-1.5">
           <span
             className={`material-symbols-outlined text-lg text-text-muted transition-transform shrink-0 ${
               isExpanded ? "rotate-90" : ""
@@ -835,8 +781,8 @@ function ProviderSection({
           <div className="w-7 h-7 rounded-md flex items-center justify-center overflow-hidden shrink-0 bg-bg-subtle">
             <ProviderIcon providerId={provider.id} size={28} type="color" />
           </div>
-          <div className="min-w-0 flex items-center gap-2">
-            <span className="font-semibold text-sm truncate">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="break-words text-sm font-semibold">
               {provider.id.charAt(0).toUpperCase() + provider.id.slice(1)}
             </span>
             <span className="text-text-muted text-[11px] truncate">
@@ -858,7 +804,7 @@ function ProviderSection({
             {provider.format}
           </span>
         </div>
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex shrink-0 items-center gap-3 pl-[26px] wide:pl-0">
           {sourceCounts.user > 0 && (
             <span
               className="inline-flex items-center gap-1 text-[10px] font-semibold text-warning"
@@ -902,7 +848,7 @@ function ProviderSection({
 
       {isExpanded && (
         <div className="border-t border-border">
-          <div className="flex items-center justify-between px-4 py-2 bg-bg-subtle/50">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-2 px-4 py-2">
             <span className="text-xs text-text-muted">
               {provider.modelCount} {t("models")} • {pricedCount} {t("withPricing")}
             </span>
@@ -912,7 +858,7 @@ function ProviderSection({
                   event.stopPropagation();
                   onReset();
                 }}
-                className="px-2.5 py-1 text-[11px] text-error hover:bg-error/10 rounded border border-error/20 transition-colors"
+                className="min-h-11 cursor-pointer rounded-control border border-error/20 px-3 text-xs text-error transition-colors hover:bg-error/10"
               >
                 {t("resetDefaults")}
               </button>
@@ -922,7 +868,7 @@ function ProviderSection({
                   onSave();
                 }}
                 disabled={saving || !isEdited}
-                className="px-2.5 py-1 text-[11px] bg-primary text-on-primary rounded hover:bg-primary/90 transition-colors disabled:opacity-40"
+                className="min-h-11 cursor-pointer rounded-control bg-primary px-3 text-xs text-on-primary transition-colors hover:bg-primary/90 disabled:opacity-40"
               >
                 {saving ? t("saving") : t("saveProvider")}
               </button>

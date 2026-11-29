@@ -11,11 +11,13 @@ import { getDbInstance } from "./core";
 
 const NAMESPACE = "feature_flags";
 
-/**
- * Returns all feature flag overrides as a key→value map.
- */
-export function getFeatureFlagOverrides(): Record<string, string> {
+// A chat request asks for a dozen flags. The few overrides a person has set are read once per
+// database and kept; this file is the only writer of the namespace and drops them on every write.
+let kept: { db: unknown; overrides: Record<string, string> } | null = null;
+
+function readOverrides(): Record<string, string> {
   const db = getDbInstance();
+  if (kept && kept.db === db) return kept.overrides;
   const rows = db
     .prepare("SELECT key, value FROM key_value WHERE namespace = ?")
     .all(NAMESPACE) as Array<{ key: string; value: string }>;
@@ -24,7 +26,15 @@ export function getFeatureFlagOverrides(): Record<string, string> {
   for (const row of rows) {
     result[row.key] = row.value;
   }
+  kept = { db, overrides: result };
   return result;
+}
+
+/**
+ * Returns all feature flag overrides as a key→value map.
+ */
+export function getFeatureFlagOverrides(): Record<string, string> {
+  return { ...readOverrides() };
 }
 
 /**
@@ -32,11 +42,8 @@ export function getFeatureFlagOverrides(): Record<string, string> {
  * is stored.
  */
 export function getFeatureFlagOverride(key: string): string | undefined {
-  const db = getDbInstance();
-  const row = db
-    .prepare("SELECT value FROM key_value WHERE namespace = ? AND key = ?")
-    .get(NAMESPACE, key) as { value: string } | undefined;
-  return row?.value;
+  const overrides = readOverrides();
+  return Object.prototype.hasOwnProperty.call(overrides, key) ? overrides[key] : undefined;
 }
 
 /**
@@ -57,6 +64,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
     );
   }
   const db = getDbInstance();
+  kept = null;
   db.prepare("INSERT OR REPLACE INTO key_value (namespace, key, value) VALUES (?, ?, ?)").run(
     NAMESPACE,
     key,
@@ -70,6 +78,7 @@ export function setFeatureFlagOverride(key: string, value: string): void {
  */
 export function removeFeatureFlagOverride(key: string): void {
   const db = getDbInstance();
+  kept = null;
   db.prepare("DELETE FROM key_value WHERE namespace = ? AND key = ?").run(NAMESPACE, key);
 }
 
@@ -78,5 +87,6 @@ export function removeFeatureFlagOverride(key: string): void {
  */
 export function clearAllFeatureFlagOverrides(): void {
   const db = getDbInstance();
+  kept = null;
   db.prepare("DELETE FROM key_value WHERE namespace = ?").run(NAMESPACE);
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
+import { useTranslations } from "next-intl";
 
 type ButtonState = "idle" | "distributing" | "complete";
 
@@ -18,9 +19,10 @@ interface DistributeProxiesButtonProps {
 export default function DistributeProxiesButton({
   onDistribute,
   disabled = false,
-  label = "Distribute Proxies",
+  label,
   size = "md",
 }: DistributeProxiesButtonProps) {
+  const t = useTranslations("providers");
   const [state, setState] = useState<ButtonState>("idle");
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,24 +46,31 @@ export default function DistributeProxiesButton({
 
   const isDisabled = disabled || state === "distributing";
 
-  const sizeClasses = size === "sm" ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs";
+  const sizeClasses =
+    size === "sm"
+      ? "min-h-[var(--tap)] px-2.5 text-[11px]"
+      : "min-h-[var(--tap)] px-3.5 text-xs";
 
   const stateClasses =
     state === "distributing"
       ? "bg-primary/20 border-primary/40 text-primary animate-pulse"
       : state === "complete"
         ? "bg-green-500/15 border-green-500/40 text-green-500"
-        : "bg-bg-subtle border-border text-text-muted hover:text-text-primary hover:border-primary/40";
+        : "bg-surface border-border-strong text-text-main hover:bg-surface-2";
 
   const icon = state === "distributing" ? "sync" : state === "complete" ? "check" : "swap_horiz";
   const displayLabel =
-    state === "distributing" ? "Distributing..." : state === "complete" ? "Complete" : label;
+    state === "distributing"
+      ? t("distributing")
+      : state === "complete"
+        ? t("distributeDone")
+        : (label ?? t("distributeProxies"));
 
   return (
     <button
       onClick={handleClick}
       disabled={isDisabled}
-      className={`flex items-center gap-1.5 rounded-lg font-medium border transition-colors ${sizeClasses} ${stateClasses}`}
+      className={`inline-flex items-center gap-1.5 font-semibold border transition-colors rounded-control ${sizeClasses} ${stateClasses}`}
       title={displayLabel}
       aria-label={displayLabel}
     >

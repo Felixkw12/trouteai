@@ -98,7 +98,7 @@ export function Skeleton({ className, ...props }: SkeletonProps) {
 // Card skeleton
 export function CardSkeleton() {
   return (
-    <div className="p-5 rounded-card border border-border bg-surface" aria-hidden="true">
+    <div className="p-5 rounded-card bg-surface shadow-[var(--shadow-1)]" aria-hidden="true">
       <div className="flex items-center justify-between mb-4 gap-4">
         <Skeleton className="h-4 w-24" />
         <Skeleton className="size-8 rounded-control" />

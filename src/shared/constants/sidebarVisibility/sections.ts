@@ -1,13 +1,10 @@
-import type {
-  SidebarItemDefinition,
-  SidebarItemGroup,
-  SidebarSectionChild,
-  SidebarSectionDefinition,
-} from "./types";
+import type { SidebarItemDefinition, SidebarSectionDefinition } from "./types";
 
-// ─── Item arrays ────────────────────────────────────────────────────────────
+// The menu has ten items. Every other page has exactly one visible door: a tab in the tab bar of
+// its host (`tab: true`), or a row, a button or a link on the first screen of its host (the page
+// leads to it with a back arrow). `parent` names the host. Nothing is hidden in a closed box.
 
-const HOME_ITEMS: readonly SidebarItemDefinition[] = [
+const MENU: readonly SidebarItemDefinition[] = [
   {
     id: "home",
     href: "/home",
@@ -16,22 +13,10 @@ const HOME_ITEMS: readonly SidebarItemDefinition[] = [
     icon: "home",
     exact: true,
   },
-];
-
-const SETTINGS_ITEM: SidebarItemDefinition = {
-  id: "settings",
-  href: "/dashboard/settings",
-  i18nKey: "settings",
-  subtitleKey: "settingsSubtitle",
-  icon: "settings",
-};
-
-// Core setup flow, in the order a user needs it: add providers → build combos →
-// create an API key → copy the endpoint.
-const SETUP_ITEMS: readonly SidebarItemDefinition[] = [
   {
     id: "providers",
     href: "/dashboard/providers",
+    aliases: ["Providers"],
     i18nKey: "providers",
     subtitleKey: "providersSubtitle",
     icon: "dns",
@@ -46,392 +31,365 @@ const SETUP_ITEMS: readonly SidebarItemDefinition[] = [
   {
     id: "api-manager",
     href: "/dashboard/api-manager",
+    aliases: ["API Keys"],
     i18nKey: "apiManager",
     subtitleKey: "apiManagerSubtitle",
     icon: "vpn_key",
   },
   {
-    id: "endpoints",
-    href: "/dashboard/endpoint",
-    parent: "home",
-    i18nKey: "endpoints",
-    subtitleKey: "endpointsSubtitle",
-    icon: "api",
-  },
-];
-
-const ROUTER_ITEMS: readonly SidebarItemDefinition[] = [
-  {
-    id: "combos-live",
-    href: "/dashboard/combos/live",
-    parent: "combos",
-    i18nKey: "combosLive",
-    labelFallback: "Combo Studio",
-    subtitleKey: "combosLiveSubtitle",
-    subtitleFallback: "Live routing cascade",
-    icon: "account_tree",
-  },
-  {
-    id: "quota",
-    href: "/dashboard/quota",
-    parent: "providers",
-    i18nKey: "providerQuota",
-    subtitleKey: "providerQuotaSubtitle",
-    icon: "tune",
-  },
-  {
-    id: "costs-quota-share",
-    href: "/dashboard/costs/quota-share",
-    parent: "analytics",
-    i18nKey: "costsQuotaShare",
-    subtitleKey: "costsQuotaShareSubtitle",
-    icon: "pie_chart",
-  },
-];
-
-const PROXY_ITEM: SidebarItemDefinition = {
-  id: "proxy",
-  href: "/dashboard/system/proxy",
-  parent: "settings",
-  i18nKey: "proxy",
-  subtitleKey: "proxySubtitle",
-  icon: "lan",
-};
-
-const ANALYTICS_ITEMS: readonly SidebarItemDefinition[] = [
-  {
     id: "analytics",
     href: "/dashboard/analytics",
+    aliases: ["Overview", "Analytics"],
     i18nKey: "usage",
     subtitleKey: "usageSubtitle",
     icon: "analytics",
   },
   {
+    id: "logs",
+    href: "/dashboard/logs",
+    aliases: ["Logs", "Requests"],
+    i18nKey: "logsMenu",
+    subtitleKey: "logsSubtitle",
+    icon: "description",
+  },
+  {
+    id: "quota",
+    href: "/dashboard/quota",
+    aliases: ["Provider Quota", "Quota Limits"],
+    i18nKey: "providerQuota",
+    subtitleKey: "providerQuotaSubtitle",
+    icon: "tune",
+  },
+  {
+    id: "costs",
+    href: "/dashboard/costs",
+    i18nKey: "costsOverview",
+    subtitleKey: "costsOverviewSubtitle",
+    icon: "account_balance_wallet",
+  },
+  {
+    id: "health",
+    href: "/dashboard/health",
+    i18nKey: "health",
+    subtitleKey: "healthSubtitle",
+    icon: "health_and_safety",
+  },
+  {
+    id: "settings",
+    href: "/dashboard/settings",
+    i18nKey: "settings",
+    subtitleKey: "settingsSubtitle",
+    icon: "settings",
+  },
+];
+
+/** Every page that is no menu item, with the item it belongs to. */
+const PAGES: readonly SidebarItemDefinition[] = [
+  {
+    id: "endpoints",
+    href: "/dashboard/endpoint",
+    aliases: ["Endpoints"],
+    i18nKey: "endpoints",
+    subtitleKey: "endpointsSubtitle",
+    icon: "api",
+    parent: "home",
+  },
+  {
+    id: "combos-live",
+    href: "/dashboard/combos/live",
+    aliases: ["Combo Studio"],
+    i18nKey: "combosLive",
+    labelFallback: "Live view",
+    subtitleKey: "combosLiveSubtitle",
+    subtitleFallback: "Live routing cascade",
+    icon: "account_tree",
+    parent: "combos",
+  },
+  {
+    id: "combos-playground",
+    href: "/dashboard/combos/playground",
+    aliases: ["Combo Playground", "Try a route"],
+    i18nKey: "combosPlayground",
+    subtitleKey: "combosPlaygroundSubtitle",
+    icon: "alt_route",
+    parent: "combos",
+  },
+  {
+    id: "playground",
+    href: "/dashboard/playground",
+    i18nKey: "playground",
+    subtitleKey: "playgroundSubtitle",
+    icon: "science",
+    parent: "combos",
+  },
+  {
     id: "analytics-combo-health",
     href: "/dashboard/analytics/combo-health",
-    parent: "analytics",
+    aliases: ["Combo Health"],
     i18nKey: "analyticsComboHealth",
     subtitleKey: "analyticsComboHealthSubtitle",
     icon: "monitor_heart",
-  },
-  {
-    id: "analytics-utilization",
-    href: "/dashboard/analytics/utilization",
     parent: "analytics",
-    i18nKey: "analyticsUtilization",
-    subtitleKey: "analyticsUtilizationSubtitle",
-    icon: "bar_chart",
+    tab: true,
   },
   {
     id: "cache",
     href: "/dashboard/cache",
-    parent: "analytics",
+    aliases: ["Cache health"],
     i18nKey: "cache",
     subtitleKey: "cacheSubtitle",
     icon: "cached",
+    parent: "analytics",
+    tab: true,
   },
   {
     id: "provider-stats",
     href: "/dashboard/provider-stats",
-    parent: "analytics",
+    aliases: ["Provider Stats", "Speed by account"],
     i18nKey: "providerStats",
     subtitleKey: "providerStatsSubtitle",
     icon: "speed",
+    parent: "analytics",
+    tab: true,
   },
-];
-
-const MONITORING_ITEMS: readonly SidebarItemDefinition[] = [
+  {
+    id: "logs-proxy",
+    href: "/dashboard/logs/proxy",
+    aliases: ["Proxy Logs"],
+    i18nKey: "logsProxy",
+    subtitleKey: "logsProxySubtitle",
+    icon: "lan",
+    parent: "logs",
+    tab: true,
+  },
+  {
+    id: "logs-console",
+    href: "/dashboard/logs/console",
+    aliases: ["Console Logs"],
+    i18nKey: "consoleLogs",
+    subtitleKey: "consoleLogsSubtitle",
+    icon: "terminal",
+    parent: "logs",
+    tab: true,
+  },
+  {
+    id: "logs-timeline",
+    href: "/dashboard/logs/timeline",
+    i18nKey: "logsTimeline",
+    subtitleKey: "logsTimelineSubtitle",
+    icon: "view_timeline",
+    parent: "logs",
+    tab: true,
+  },
   {
     id: "activity",
     href: "/dashboard/activity",
     i18nKey: "activity",
     subtitleKey: "activitySubtitle",
     icon: "timeline",
+    parent: "logs",
+    tab: true,
   },
-];
-
-const LOGS_GROUP: SidebarItemGroup = {
-  type: "group",
-  id: "logs",
-  titleKey: "logsGroup",
-  titleFallback: "Logs",
-  items: [
-    {
-      id: "logs",
-      href: "/dashboard/logs",
-      parent: "analytics",
-      i18nKey: "logs",
-      subtitleKey: "logsSubtitle",
-      icon: "description",
-    },
-    {
-      id: "logs-proxy",
-      href: "/dashboard/logs/proxy",
-      parent: "analytics",
-      i18nKey: "logsProxy",
-      subtitleKey: "logsProxySubtitle",
-      icon: "lan",
-    },
-    {
-      id: "logs-console",
-      href: "/dashboard/logs/console",
-      parent: "analytics",
-      i18nKey: "consoleLogs",
-      subtitleKey: "consoleLogsSubtitle",
-      icon: "terminal",
-    },
-    {
-      id: "logs-timeline",
-      href: "/dashboard/logs/timeline",
-      parent: "analytics",
-      i18nKey: "logsTimeline",
-      subtitleKey: "logsTimelineSubtitle",
-      icon: "view_timeline",
-    },
-  ],
-};
-
-const SYSTEM_GROUP: SidebarItemGroup = {
-  type: "group",
-  id: "system",
-  titleKey: "systemGroup",
-  titleFallback: "System",
-  items: [
-    {
-      id: "health",
-      href: "/dashboard/health",
-      i18nKey: "health",
-      subtitleKey: "healthSubtitle",
-      icon: "health_and_safety",
-    },
-    {
-      id: "runtime",
-      href: "/dashboard/runtime",
-      i18nKey: "runtime",
-      subtitleKey: "runtimeSubtitle",
-      icon: "bolt",
-    },
-  ],
-};
-
-const COSTS_ITEMS: readonly SidebarItemDefinition[] = [
   {
-    id: "costs",
-    href: "/dashboard/costs",
-    parent: "analytics",
-    i18nKey: "costsOverview",
-    subtitleKey: "costsOverviewSubtitle",
-    icon: "account_balance_wallet",
+    id: "audit",
+    href: "/dashboard/audit",
+    aliases: ["Audit Log"],
+    i18nKey: "auditLog",
+    subtitleKey: "auditLogSubtitle",
+    icon: "policy",
+    parent: "logs",
+    tab: true,
+  },
+  {
+    id: "analytics-utilization",
+    href: "/dashboard/analytics/utilization",
+    aliases: ["Utilization"],
+    i18nKey: "analyticsUtilization",
+    subtitleKey: "analyticsUtilizationSubtitle",
+    icon: "bar_chart",
+    parent: "quota",
+    tab: true,
+  },
+  {
+    id: "costs-quota-share",
+    href: "/dashboard/costs/quota-share",
+    aliases: ["Quota Sharing"],
+    i18nKey: "costsQuotaShare",
+    subtitleKey: "costsQuotaShareSubtitle",
+    icon: "pie_chart",
+    parent: "quota",
+    tab: true,
   },
   {
     id: "costs-pricing",
     href: "/dashboard/costs/pricing",
-    parent: "analytics",
+    aliases: ["Pricing"],
     i18nKey: "costsPricing",
     subtitleKey: "costsPricingSubtitle",
     icon: "price_change",
+    parent: "costs",
+    tab: true,
   },
   {
     id: "costs-budget",
     href: "/dashboard/costs/budget",
-    parent: "analytics",
+    aliases: ["Budget"],
     i18nKey: "costsBudget",
     subtitleKey: "costsBudgetSubtitle",
     icon: "savings",
+    parent: "costs",
+    tab: true,
   },
-];
-
-const AUDIT_GROUP: SidebarItemGroup = {
-  type: "group",
-  id: "audit",
-  titleKey: "auditGroup",
-  titleFallback: "Audit",
-  items: [
-    {
-      id: "audit",
-      href: "/dashboard/audit",
-      parent: "activity",
-      i18nKey: "auditLog",
-      subtitleKey: "auditLogSubtitle",
-      icon: "policy",
-    },
-  ],
-};
-
-const DEVTOOLS_ITEMS: readonly SidebarItemDefinition[] = [
   {
-    id: "playground",
-    href: "/dashboard/playground",
-    debugOnly: true,
-    i18nKey: "playground",
-    subtitleKey: "playgroundSubtitle",
-    icon: "science",
+    id: "runtime",
+    href: "/dashboard/runtime",
+    i18nKey: "runtime",
+    subtitleKey: "runtimeSubtitle",
+    icon: "bolt",
+    parent: "health",
+    tab: true,
   },
-];
-
-const CONFIGURATION_ITEMS: readonly SidebarItemDefinition[] = [
+  {
+    id: "proxy",
+    href: "/dashboard/system/proxy",
+    i18nKey: "proxy",
+    subtitleKey: "proxySubtitle",
+    icon: "lan",
+    parent: "settings",
+  },
   {
     id: "settings-general",
     href: "/dashboard/settings/general",
-    parent: "settings",
+    aliases: ["Storage"],
     i18nKey: "settingsGeneral",
     subtitleKey: "settingsGeneralSubtitle",
     icon: "tune",
+    parent: "settings",
   },
   {
     id: "settings-appearance",
     href: "/dashboard/settings/appearance",
-    parent: "settings",
     i18nKey: "settingsAppearance",
     subtitleKey: "settingsAppearanceSubtitle",
     icon: "palette",
+    parent: "settings",
   },
   {
     id: "settings-ai",
     href: "/dashboard/settings/ai",
-    parent: "settings",
+    aliases: ["AI Settings"],
     i18nKey: "settingsAi",
     subtitleKey: "settingsAiSubtitle",
     icon: "auto_awesome",
+    parent: "settings",
   },
   {
     id: "settings-routing",
     href: "/dashboard/settings/routing",
-    parent: "settings",
+    aliases: ["Global Routing"],
     i18nKey: "globalRouting",
     subtitleKey: "globalRoutingSubtitle",
     icon: "route",
+    parent: "settings",
   },
   {
     id: "settings-resilience",
     href: "/dashboard/settings/resilience",
-    parent: "settings",
+    aliases: ["Resilience"],
     i18nKey: "settingsResilience",
     subtitleKey: "settingsResilienceSubtitle",
     icon: "health_and_safety",
+    parent: "settings",
   },
   {
     id: "settings-advanced",
     href: "/dashboard/settings/advanced",
-    parent: "settings",
+    aliases: ["Advanced"],
     i18nKey: "settingsAdvanced",
     subtitleKey: "settingsAdvancedSubtitle",
     icon: "engineering",
+    parent: "settings",
   },
   {
     id: "settings-security",
     href: "/dashboard/settings/security",
-    parent: "settings",
+    aliases: ["Security"],
     i18nKey: "settingsSecurity",
     subtitleKey: "settingsSecuritySubtitle",
     icon: "shield",
+    parent: "settings",
   },
   {
     id: "settings-feature-flags",
     href: "/dashboard/settings/feature-flags",
-    parent: "settings",
+    aliases: ["Feature Flags"],
     i18nKey: "settingsFeatureFlags",
     subtitleKey: "settingsFeatureFlagsSubtitle",
     icon: "flag",
+    parent: "settings",
   },
   {
     id: "settings-cache",
     href: "/dashboard/settings/cache",
-    parent: "settings",
+    aliases: ["Cache settings"],
     i18nKey: "settingsCache",
     subtitleKey: "settingsCacheSubtitle",
     icon: "memory",
+    parent: "settings",
   },
   {
     id: "settings-sidebar",
     href: "/dashboard/settings/sidebar",
-    parent: "settings",
+    aliases: ["Sidebar"],
     i18nKey: "settingsSidebar",
     subtitleKey: "settingsSidebarSubtitle",
     icon: "view_sidebar",
+    parent: "settings",
   },
 ];
 
-// ─── Sections ────────────────────────────────────────────────────────────────
+const menuItem = (id: string) => MENU.find((item) => item.id === id) as SidebarItemDefinition;
 
-const byId = (items: readonly SidebarItemDefinition[], id: string) =>
-  items.find((item) => item.id === id) as SidebarItemDefinition;
-
-// The menu: six pages, no group headings. Show all menus adds one group, Status.
-// Every other page keeps its address, is reached from the page it belongs to (`parent`), and is
-// listed in LEGACY_PAGE_SECTIONS only so that its title, crumb and quick search keep working.
 export const SIDEBAR_SECTIONS: readonly SidebarSectionDefinition[] = [
   {
     id: "home",
     titleKey: "home",
     titleFallback: "Home",
-    children: [
-      ...HOME_ITEMS,
-      byId(SETUP_ITEMS, "providers"),
-      byId(SETUP_ITEMS, "combos"),
-      byId(SETUP_ITEMS, "api-manager"),
-      byId(ANALYTICS_ITEMS, "analytics"),
-      SETTINGS_ITEM,
-    ],
+    children: [menuItem("home")],
     showTitle: false,
   },
   {
-    id: "monitoring",
-    titleKey: "status",
-    titleFallback: "Status",
-    children: [...MONITORING_ITEMS, ...SYSTEM_GROUP.items, ...DEVTOOLS_ITEMS],
-  },
-] as const;
-
-const MENU_IDS = new Set<string>(
-  SIDEBAR_SECTIONS.flatMap((section) =>
-    section.children.map((child) => (child as SidebarItemDefinition).id)
-  )
-);
-const offMenu = (items: readonly SidebarItemDefinition[]) =>
-  items.filter((item) => !MENU_IDS.has(item.id));
-
-/** Pages that are not in the menu (still answering at their old address). */
-export const LEGACY_PAGE_SECTIONS: readonly SidebarSectionDefinition[] = [
-  {
     id: "setup",
     titleKey: "setupSection",
-    titleFallback: "Setup",
-    children: offMenu(SETUP_ITEMS),
+    titleFallback: "Set up",
+    children: ["providers", "combos", "api-manager"].map(menuItem),
   },
   {
-    id: "router",
-    titleKey: "routerSection",
-    titleFallback: "Routing",
-    children: [...ROUTER_ITEMS, PROXY_ITEM],
+    id: "watch",
+    titleKey: "watchSection",
+    titleFallback: "Watch",
+    children: ["analytics", "logs", "quota", "costs", "health"].map(menuItem),
   },
   {
-    id: "analytics",
-    titleKey: "analyticsSection",
-    titleFallback: "Analytics",
-    children: offMenu(ANALYTICS_ITEMS),
-  },
-  {
-    id: "costs",
-    titleKey: "costsSection",
-    titleFallback: "Costs",
-    children: COSTS_ITEMS,
-  },
-  {
-    id: "devtools",
-    titleKey: "monitoringSection",
-    titleFallback: "Monitoring",
-    children: [LOGS_GROUP, AUDIT_GROUP],
-  },
-  {
-    id: "configuration",
+    id: "settings",
     titleKey: "configurationSection",
-    titleFallback: "Configuration",
-    children: CONFIGURATION_ITEMS,
+    titleFallback: "Settings",
+    children: [menuItem("settings")],
+    showTitle: false,
   },
 ] as const;
 
-/** Menu pages and the others: for page titles, crumbs and quick search. */
+/** Pages that answer, have a title and a quick search entry, and are no menu item. */
+export const LEGACY_PAGE_SECTIONS: readonly SidebarSectionDefinition[] = [
+  {
+    id: "pages",
+    titleKey: "pagesSection",
+    titleFallback: "Pages",
+    children: PAGES,
+  },
+] as const;
+
+/** Every page: for page titles, crumbs and quick search. */
 export const ALL_PAGE_SECTIONS: readonly SidebarSectionDefinition[] = [
   ...SIDEBAR_SECTIONS,
   ...LEGACY_PAGE_SECTIONS,

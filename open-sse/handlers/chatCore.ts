@@ -198,6 +198,7 @@ import {
 } from "./chatCore/streamErrorResult.ts";
 import { wrapReadableStreamWithFinalize } from "./chatCore/streamFinalize.ts";
 import { buildCacheUsageLogMeta } from "./chatCore/cacheUsageMeta.ts";
+import { CACHE_HEADER, cacheHeaderValue } from "../utils/cacheReport.ts";
 import { buildExecutorClientHeaders } from "./chatCore/executorClientHeaders.ts";
 import { resolveExecutionCredentials as resolveExecutionCredentialsFor } from "./chatCore/executionCredentials.ts";
 import { resolveExecutorWithProxy as resolveExecutorWithProxyFor } from "./chatCore/executorProxy.ts";
@@ -4728,6 +4729,8 @@ export async function handleChatCore({
     const responseHeaders = {
       // the account's plan usage, as the provider sent it (streamed answers forward it too)
       ...planUsageHeaders(providerResponse?.headers, 200),
+      // whether the upstream said anything about its prompt cache (the figures are null when not)
+      [CACHE_HEADER]: cacheHeaderValue(responseUsage),
       ...buildNonStreamingResponseHeaders({
         provider,
         model: answeringModel,
@@ -4867,6 +4870,8 @@ export async function handleChatCore({
     compressionResponseMeta,
     comboStrategy,
   });
+  // The usage comes last in a stream: its final event carries the cache figures, null if unreported.
+  responseHeaders[CACHE_HEADER] = cacheHeaderValue(null, true);
 
   // The end-of-stream metadata names the same facts as the headers (they cannot reach a client
   // whose 200 the early keep-alive already sent), read at the end of the stream.

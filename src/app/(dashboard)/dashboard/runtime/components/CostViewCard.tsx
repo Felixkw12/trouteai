@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import Card from "@/shared/components/Card";
+import { GroupHead, Rows, ScrollX } from "@/shared/components/easy";
+import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 
 type Window = {
   requests: number;
@@ -49,6 +50,7 @@ function WindowCell({ w, t }: { w: Window; t: ReturnType<typeof useTranslations>
 
 export default function CostViewCard() {
   const t = useTranslations("runtime");
+  const nodeMap = useProviderNodeMap();
   const [data, setData] = useState<CostPayload | null>(null);
   const [error, setError] = useState(false);
 
@@ -76,19 +78,44 @@ export default function CostViewCard() {
   const accounts = data?.accounts ?? [];
   const keys = data?.keys ?? [];
 
-  return (
-    <Card padding="md">
-      <div className="flex items-start gap-2">
-        <span className="material-symbols-outlined text-[18px] text-text-muted mt-px">payments</span>
-        <div>
-          <h2 className="text-sm font-semibold text-text-main leading-tight">{t("costTitle")}</h2>
-          <p className="text-xs text-text-muted mt-0.5">{t("costSubtitle")}</p>
-        </div>
-      </div>
-      {error && <p className="mt-3 text-xs text-error">{t("costLoadFailed")}</p>}
+  const limitEnds = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString() : "—");
 
-      <h3 className="mt-4 text-xs font-semibold text-text-muted uppercase">{t("costAccounts")}</h3>
-      <div className="mt-2 overflow-x-auto">
+  return (
+    <section>
+      <GroupHead title={t("costTitle")} />
+      <p className="-mt-1 mb-2.5 text-xs text-text-muted">{t("costSubtitle")}</p>
+      {error && <p className="mb-2 text-xs text-error">{t("costLoadFailed")}</p>}
+
+      <h3 className="mb-2 mt-3 text-xs font-semibold uppercase text-text-muted">{t("costAccounts")}</h3>
+      {/* A phone gets a row per account; the table is for 640 px and wider. */}
+      <Rows className="sm:hidden">
+        {accounts.map((a) => (
+          <div key={a.connectionId} data-easy="row" className="px-4 py-3">
+            <p className="break-words text-[13.5px] font-[550] text-text-main">
+              {a.name}{" "}
+              <span className="font-normal text-text-muted">({resolveProviderName(a.provider, nodeMap)})</span>
+            </p>
+            <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+              <dt className="text-text-muted">{t("costInFlight")}</dt>
+              <dd className="text-end tabular-nums">
+                {a.inFlight}
+                {a.slots ? ` / ${a.slots}` : ""}
+              </dd>
+              <dt className="text-text-muted">{t("costWaiting")}</dt>
+              <dd className="text-end tabular-nums">{a.waiting}</dd>
+              <dt className="text-text-muted">{t("costLimitedUntil")}</dt>
+              <dd className="text-end tabular-nums">{limitEnds(a.limitedUntil)}</dd>
+              <dt className="text-text-muted">{t("costRequestsToday")}</dt>
+              <dd className="text-end tabular-nums">{fmt(a.requestsToday)}</dd>
+              <dt className="text-text-muted">{t("costTokensToday")}</dt>
+              <dd className="text-end tabular-nums">
+                {fmt(a.inputTokensToday)} / {fmt(a.outputTokensToday)}
+              </dd>
+            </dl>
+          </div>
+        ))}
+      </Rows>
+      <ScrollX className="hidden rounded-card bg-surface px-4 py-2 shadow-[var(--shadow-1)] sm:block">
         <table className="w-full text-xs">
           <thead className="text-left text-text-muted">
             <tr>
@@ -104,16 +131,14 @@ export default function CostViewCard() {
             {accounts.map((a) => (
               <tr key={a.connectionId} className="border-t border-border">
                 <td className="py-1 pr-3 text-text-main">
-                  {a.name} <span className="text-text-muted">({a.provider})</span>
+                  {a.name} <span className="text-text-muted">({resolveProviderName(a.provider, nodeMap)})</span>
                 </td>
                 <td className="py-1 pr-3 tabular-nums">
                   {a.inFlight}
                   {a.slots ? ` / ${a.slots}` : ""}
                 </td>
                 <td className="py-1 pr-3 tabular-nums">{a.waiting}</td>
-                <td className="py-1 pr-3 tabular-nums">
-                  {a.limitedUntil ? new Date(a.limitedUntil).toLocaleTimeString() : "—"}
-                </td>
+                <td className="py-1 pr-3 tabular-nums">{limitEnds(a.limitedUntil)}</td>
                 <td className="py-1 pr-3 tabular-nums">{fmt(a.requestsToday)}</td>
                 <td className="py-1 tabular-nums">
                   {fmt(a.inputTokensToday)} / {fmt(a.outputTokensToday)}
@@ -122,37 +147,52 @@ export default function CostViewCard() {
             ))}
           </tbody>
         </table>
-      </div>
+      </ScrollX>
 
-      <h3 className="mt-4 text-xs font-semibold text-text-muted uppercase">{t("costKeys")}</h3>
+      <h3 className="mb-2 mt-5 text-xs font-semibold uppercase text-text-muted">{t("costKeys")}</h3>
       {keys.length === 0 ? (
-        <p className="mt-2 text-xs text-text-muted">{t("costNone")}</p>
+        <p className="text-xs text-text-muted">{t("costNone")}</p>
       ) : (
-        <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-xs">
-            <thead className="text-left text-text-muted">
-              <tr>
-                <th className="py-1 pr-3 font-medium">{t("costKey")}</th>
-                <th className="py-1 pr-3 font-medium">{t("costToday")}</th>
-                <th className="py-1 font-medium">{t("costWeek")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {keys.map((k) => (
-                <tr key={k.apiKeyId ?? "none"} className="border-t border-border align-top">
-                  <td className="py-1 pr-3 text-text-main">{k.apiKeyName || k.apiKeyId || t("costNoKey")}</td>
-                  <td className="py-1 pr-3">
-                    <WindowCell w={k.today} t={t} />
-                  </td>
-                  <td className="py-1">
-                    <WindowCell w={k.week} t={t} />
-                  </td>
+        <>
+          <Rows className="sm:hidden">
+            {keys.map((k) => (
+              <div key={k.apiKeyId ?? "none"} data-easy="row" className="px-4 py-3">
+                <p className="break-words text-[13.5px] font-[550] text-text-main">
+                  {k.apiKeyName || k.apiKeyId || t("costNoKey")}
+                </p>
+                <p className="mt-1.5 text-xs font-semibold text-text-muted">{t("costToday")}</p>
+                <WindowCell w={k.today} t={t} />
+                <p className="mt-2 text-xs font-semibold text-text-muted">{t("costWeek")}</p>
+                <WindowCell w={k.week} t={t} />
+              </div>
+            ))}
+          </Rows>
+          <ScrollX className="hidden rounded-card bg-surface px-4 py-2 shadow-[var(--shadow-1)] sm:block">
+            <table className="w-full text-xs">
+              <thead className="text-left text-text-muted">
+                <tr>
+                  <th className="py-1 pr-3 font-medium">{t("costKey")}</th>
+                  <th className="py-1 pr-3 font-medium">{t("costToday")}</th>
+                  <th className="py-1 font-medium">{t("costWeek")}</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {keys.map((k) => (
+                  <tr key={k.apiKeyId ?? "none"} className="border-t border-border align-top">
+                    <td className="py-1 pr-3 text-text-main">{k.apiKeyName || k.apiKeyId || t("costNoKey")}</td>
+                    <td className="py-1 pr-3">
+                      <WindowCell w={k.today} t={t} />
+                    </td>
+                    <td className="py-1">
+                      <WindowCell w={k.week} t={t} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </ScrollX>
+        </>
       )}
-    </Card>
+    </section>
   );
 }

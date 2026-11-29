@@ -12,8 +12,7 @@ export default function ServiceUnavailablePage() {
         "Check maintenance notices and system status.",
         "Use fallback providers if your workflow is latency-sensitive.",
       ]}
-      primaryAction={{ href: "/maintenance", label: "Maintenance Details" }}
-      secondaryAction={{ href: "/dashboard/health", label: "System Status" }}
+      primaryAction={{ href: "/home", label: "Try again" }}
     />
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useTranslations } from "next-intl";
 import type { AuditLogEntry } from "@/lib/compliance/index";
-import { UsageMoreFor } from "@/shared/components/UsageTabs";
 import ActivityFeed from "./components/ActivityFeed";
 import EventTypeFilter, { type EventCategory, matchesCategory } from "./components/EventTypeFilter";
 
@@ -57,7 +57,7 @@ export default function ActivityFeedClient() {
     <div className="space-y-6">
       {/* Header */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
-        <h1 className="min-w-0 text-xl font-semibold tracking-tight text-text-main">{t("title")}</h1>
+        <PagePrimary>
         <button
           type="button"
           onClick={() => fetchEntries()}
@@ -84,6 +84,7 @@ export default function ActivityFeedClient() {
             </span>
           )}
         </button>
+        </PagePrimary>
       </div>
 
       {/* Filter */}
@@ -115,8 +116,6 @@ export default function ActivityFeedClient() {
           <ActivityFeed entries={filtered} referenceNowMs={referenceNowMs.current} />
         )}
       </div>
-
-      <UsageMoreFor tab="activity" />
     </div>
   );
 }

@@ -5,7 +5,6 @@ import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 import { Card, EmptyState, SegmentedControl, CardSkeleton } from "@/shared/components";
-import UsageTabs, { UsageMoreFor } from "@/shared/components/UsageTabs";
 import {
   getServiceTierDisplayLabel,
   type TranslationFn as CostTranslationFn,
@@ -41,9 +40,11 @@ import {
 } from "./costExplorerParams";
 import { ApiKeyUsageLimitCard } from "./components/ApiKeyUsageLimitCard";
 import { MetricCard } from "./components/MetricCard";
+import { Fold, GroupHead, Stat, StatGrid } from "@/shared/components/easy";
 import { TopListCard } from "./components/TopListCard";
 import { useApiKeyUsageLimits } from "./useApiKeyUsageLimits";
 import { CHART_SERIES_PALETTE } from "@/shared/constants/chartPalette";
+import { ScrollX } from "@/shared/components/easy";
 
 interface UsageAnalyticsSummary {
   totalCost: number;
@@ -469,19 +470,14 @@ export default function CostOverviewTab() {
 
   if (error && !analytics) {
     return (
-      <div className="flex flex-col gap-4">
-        <UsageTabs active="costs" />
-        <Card className="p-6">
-          <EmptyState icon="payments" title={t("overviewTitle")} description={error} />
-        </Card>
-      </div>
+      <Card className="p-6">
+        <EmptyState icon="payments" title={t("overviewTitle")} description={error} />
+      </Card>
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <UsageTabs active="costs" />
-
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-3">
         <select
           aria-label={tu("range")}
@@ -505,6 +501,17 @@ export default function CostOverviewTab() {
             onChange={(value) => setRange(value as CostRange)}
           />
         </div>
+        {summary.streak > 0 && (
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-2 border border-border">
+            <span className="material-symbols-outlined text-text-muted text-sm">
+              local_fire_department
+            </span>
+            <span className="text-sm font-semibold text-text-main tabular-nums">
+              {summary.streak}
+            </span>
+            <span className="text-xs text-text-muted">{t("dayStreak")}</span>
+          </div>
+        )}
         {analytics && summary.totalCost > 0 && (
           <div className="flex items-center gap-1">
             <button
@@ -513,7 +520,7 @@ export default function CostOverviewTab() {
                 const dateStr = new Date().toISOString().slice(0, 10);
                 downloadFile(csv, `trouteai-costs-${range}-${dateStr}.csv`, "text/csv");
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-text-muted hover:text-text-main hover:bg-surface-2 rounded-control border border-border transition-colors"
+              className="flex min-h-[var(--tap)] cursor-pointer items-center gap-1 px-3 text-xs text-text-muted hover:text-text-main hover:bg-surface-2 rounded-control border border-border transition-colors"
               title={t("exportCSV")}
             >
               <span className="material-symbols-outlined text-sm">download</span>
@@ -529,7 +536,7 @@ export default function CostOverviewTab() {
                   "application/json"
                 );
               }}
-              className="flex items-center gap-1 px-2.5 py-1.5 text-xs text-text-muted hover:text-text-main hover:bg-surface-2 rounded-control border border-border transition-colors"
+              className="flex min-h-[var(--tap)] cursor-pointer items-center gap-1 px-3 text-xs text-text-muted hover:text-text-main hover:bg-surface-2 rounded-control border border-border transition-colors"
               title={t("exportJSON")}
             >
               <span className="material-symbols-outlined text-sm">download</span>
@@ -539,7 +546,7 @@ export default function CostOverviewTab() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatGrid>
         <MetricCard
           label={t("spendToday")}
           value={formatCurrencyCost(locale, presetCosts["1d"] || 0)}
@@ -560,7 +567,7 @@ export default function CostOverviewTab() {
           value={formatCurrencyCost(locale, summary.totalCost || 0)}
           subValue={selectedRangeLabel}
         />
-      </div>
+      </StatGrid>
 
       {selectedApiKeyId && (
         <ApiKeyUsageLimitCard
@@ -571,8 +578,8 @@ export default function CostOverviewTab() {
         />
       )}
 
-      <Card className="p-5">
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div>
+        <StatGrid>
           <CompactMetric
             label={t("requestsInWindow")}
             value={new Intl.NumberFormat(locale).format(summary.totalRequests || 0)}
@@ -589,8 +596,8 @@ export default function CostOverviewTab() {
             label={t("avgCostPerRequest")}
             value={formatCurrencyCost(locale, avgCostPerRequest)}
           />
-        </div>
-      </Card>
+        </StatGrid>
+      </div>
 
       <CostExplorerCard
         rows={explorerVisibleRows}
@@ -610,9 +617,9 @@ export default function CostOverviewTab() {
         onSort={handleExplorerSort}
       />
 
-      <Card className="p-5">
-        <h3 className="text-sm font-semibold text-text-main mb-4">{t("tokenUsage")}</h3>
-        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+      <div>
+        <GroupHead title={t("tokenUsage")} />
+        <StatGrid>
           <CompactMetric
             label={t("totalTokens")}
             value={new Intl.NumberFormat(locale, { notation: "compact" }).format(
@@ -639,62 +646,38 @@ export default function CostOverviewTab() {
                 : "-"
             }
           />
-        </div>
-      </Card>
+        </StatGrid>
+      </div>
 
       {summary.totalRequests > 0 && (
-        <Card className="p-5">
-          <h3 className="text-sm font-semibold text-text-main mb-4">{t("routingEfficiency")}</h3>
-          <div className="grid grid-cols-2 xl:grid-cols-3 gap-4">
-            <div className="rounded-card border border-border bg-surface p-4">
-              <p className="text-xs font-medium text-text-muted">{t("fallbackCount")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-                {new Intl.NumberFormat(locale).format(summary.fallbackCount || 0)}
-              </p>
-              <p className="text-xs text-text-muted mt-1">
-                {t("outOfRequests", {
-                  total: new Intl.NumberFormat(locale).format(summary.totalRequests),
-                })}
-              </p>
-            </div>
-            <div className="rounded-card border border-border bg-surface p-4">
-              <p className="text-xs font-medium text-text-muted">{t("fallbackRate")}</p>
-              <div className="flex items-center gap-2 mt-1">
-                <p
-                  className={`text-2xl font-semibold tracking-tight tabular-nums ${
-                    (summary.fallbackRatePct || 0) > 10
-                      ? "text-error"
-                      : (summary.fallbackRatePct || 0) > 5
-                        ? "text-warning"
-                        : "text-success"
-                  }`}
-                >
-                  {(summary.fallbackRatePct || 0).toFixed(1)}%
-                </p>
-                <span
-                  className="material-symbols-outlined text-sm"
-                  style={{
-                    color:
-                      (summary.fallbackRatePct || 0) > 10
-                        ? "var(--color-error)"
-                        : (summary.fallbackRatePct || 0) > 5
-                          ? "var(--color-warning)"
-                          : "var(--color-success)",
-                  }}
-                >
-                  {(summary.fallbackRatePct || 0) > 5 ? "warning" : "check_circle"}
-                </span>
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-surface p-4">
-              <p className="text-xs font-medium text-text-muted">{t("modelCoverage")}</p>
-              <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-                {(summary.requestedModelCoveragePct || 0).toFixed(1)}%
-              </p>
-              <p className="text-xs text-text-muted mt-1">{t("modelCoverageDesc")}</p>
-            </div>
-          </div>
-        </Card>
+        <div>
+          <GroupHead title={t("routingEfficiency")} />
+          <StatGrid wideCols={3}>
+            <Stat
+              label={t("fallbackCount")}
+              value={new Intl.NumberFormat(locale).format(summary.fallbackCount || 0)}
+              sub={t("outOfRequests", {
+                total: new Intl.NumberFormat(locale).format(summary.totalRequests),
+              })}
+            />
+            <Stat
+              label={t("fallbackRate")}
+              value={`${(summary.fallbackRatePct || 0).toFixed(1)}%`}
+              tone={
+                (summary.fallbackRatePct || 0) > 10
+                  ? "err"
+                  : (summary.fallbackRatePct || 0) > 5
+                    ? "warn"
+                    : "ok"
+              }
+            />
+            <Stat
+              label={t("modelCoverage")}
+              value={`${(summary.requestedModelCoveragePct || 0).toFixed(1)}%`}
+              sub={t("modelCoverageDesc")}
+            />
+          </StatGrid>
+        </div>
       )}
 
       {summary.totalCost > 0 && (
@@ -870,7 +853,8 @@ export default function CostOverviewTab() {
           )}
 
           {summary.totalRequests > 0 && (
-            <div className="grid grid-cols-1 xl:grid-cols-[1fr_1.5fr] gap-4">
+            <Fold title={t("usagePatternTitle")} className="mt-0">
+            <div className="grid grid-cols-1 gap-4 wide:grid-cols-[1fr_1.5fr]">
               <WeeklyPatternCard
                 title={t("weeklyUsagePattern")}
                 rows={(analytics?.weeklyPattern || []).map((row) => ({
@@ -889,11 +873,10 @@ export default function CostOverviewTab() {
                 locale={locale}
               />
             </div>
+            </Fold>
           )}
         </>
       )}
-
-      <UsageMoreFor tab="costs" />
     </div>
   );
 }
@@ -1014,7 +997,7 @@ function CostExplorerCard({
         </div>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <ScrollX>
             <table className="w-full min-w-205 text-sm">
               <thead>
                 <tr className="border-b border-border text-xs text-text-muted">
@@ -1088,7 +1071,7 @@ function CostExplorerCard({
                 ))}
               </tbody>
             </table>
-          </div>
+          </ScrollX>
           <p className="mt-3 text-xs text-text-muted">{formatRowCount()}</p>
         </>
       )}
@@ -1097,16 +1080,7 @@ function CostExplorerCard({
 }
 
 function CompactMetric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <p className="text-xs font-medium text-text-muted truncate" title={label}>
-        {label}
-      </p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-        {value}
-      </p>
-    </div>
-  );
+  return <Stat label={label} value={value} />;
 }
 
 function ActivityHeatmap({

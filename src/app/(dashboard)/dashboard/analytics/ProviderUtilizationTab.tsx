@@ -178,10 +178,7 @@ export default function ProviderUtilizationTab() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="text-base font-semibold text-text-main">
-                {t("providerUtilizationTitle")}
-              </h2>
-              <p className="text-xs text-text-muted">{t(`utilizationRange.${range}`)}</p>
+              <p className="text-sm text-text-muted">{t(`utilizationRange.${range}`)}</p>
             </div>
       <div className="flex flex-wrap items-center gap-2">
           <div className="flex gap-0.5 rounded-control border border-border bg-surface-2 p-0.5">

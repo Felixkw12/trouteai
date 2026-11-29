@@ -508,6 +508,19 @@ function hasOnlyContextWindowFailures(reasons: string[]): boolean {
 }
 
 /**
+ * A model the gateway knows nothing about, on an account of the person's own (a compatible
+ * address), has no vision flag at all. The person added it, so the request is sent and the
+ * upstream says no if it cannot see. Models of the built-in catalogue stay fail-closed.
+ */
+function visionUnknownOnOwnAccount(
+  target: ResolvedComboTarget,
+  supportsVision: boolean | null | undefined
+): boolean {
+  if (supportsVision === true || supportsVision === false) return false;
+  return /^(anthropic|openai)-compatible-/.test(String(target.provider || ""));
+}
+
+/**
  * Vision is a hard requirement, not a soft preference — a target whose vision
  * support is not confirmed can never succeed on an image_url request. Callers
  * reconsidering compat-rejected targets (fallback tiers, degrade-to-unfiltered) MUST
@@ -519,7 +532,7 @@ export function isVisionIncompatibleTarget(
 ): boolean {
   if (!requirements.requiresVision) return false;
   const capabilities = getResolvedModelCapabilities(target.modelStr);
-  return capabilities.supportsVision !== true;
+  return capabilities.supportsVision !== true && !visionUnknownOnOwnAccount(target, capabilities.supportsVision);
 }
 
 /**
@@ -581,7 +594,11 @@ function getTargetCompatibilityFailures(
   // a text-only model (e.g. ministral) ended up answering "image not provided".
   // When none qualify the filter fails closed (empty list) unless the
   // operator opts into compatFilterFailOpen.
-  if (requirements.requiresVision && capabilities.supportsVision !== true) {
+  if (
+    requirements.requiresVision &&
+    capabilities.supportsVision !== true &&
+    !visionUnknownOnOwnAccount(target, capabilities.supportsVision)
+  ) {
     failures.push("vision");
   }
 

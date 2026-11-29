@@ -692,12 +692,15 @@ async function buildUnifiedModelsResponseCore(
     // entry is emitted instead, so the id is never dropped.
     // Also advertise the curated `auto/<category>[:<tier>]` combos.
     // Also advertise the `auto/<family>` combos (auto/glm, auto/minimax, ...).
+    // With no account switched on there is nothing they could route to: list none, so a tool
+    // does not pick one and get an error.
+    const noAccountOn = !connections.some((c: any) => c?.isActive !== false);
     for (const autoId of [
       ...Object.keys(AUTO_TEMPLATE_VARIANTS),
       ...AUTO_SUFFIX_VARIANTS,
       ...AUTO_FAMILY_IDS,
     ]) {
-      if (combosOnly || blockedProviders.has("auto") || listedIds.has(autoId)) continue;
+      if (noAccountOn || combosOnly || blockedProviders.has("auto") || listedIds.has(autoId)) continue;
       // REMOVE — not just hide — paid-tier
       // auto/* ids (auto/pro-* + auto/*:pro) from the advertised catalog when the
       // operator opts into hidePaidModels. The candidate-pool filter in

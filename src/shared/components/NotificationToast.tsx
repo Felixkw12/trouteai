@@ -4,13 +4,13 @@
  * NotificationToast — FASE-07 UX & Microinteractions
  *
  * Global toast notification component. Renders notifications from the
- * notificationStore as stacked toasts in the top-right corner.
+ * notificationStore as stacked toasts (top right on wide, above the bar on the phone).
  *
  * Usage: Add <NotificationToast /> to your root layout.
  */
 
 import { useNotificationStore } from "@/store/notificationStore";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
 const ICONS = {
@@ -42,35 +42,56 @@ export function toToastText(value: unknown): string {
   return String(value);
 }
 
-// Icon color per type (semantic tokens); the toast itself is a neutral surface.
+// Each kind: icon colour, bar colour and the soft ground mixed into the surface.
 const COLORS = {
-  success: { icon: "text-success" },
-  error: { icon: "text-error" },
-  warning: { icon: "text-warning" },
-  info: { icon: "text-info" },
+  success: { icon: "text-success-text", bar: "bg-success", ground: "var(--color-success-soft)" },
+  error: { icon: "text-error-text", bar: "bg-error", ground: "var(--color-error-soft)" },
+  warning: { icon: "text-warning-text", bar: "bg-warning", ground: "var(--color-warning-soft)" },
+  info: { icon: "text-info-text", bar: "bg-info", ground: "var(--color-info-soft)" },
 };
 
 function Toast({ notification, onDismiss }) {
   const t = useTranslations("common");
   const [isExiting, setIsExiting] = useState(false);
+  const [paused, setPaused] = useState(false);
+  const remaining = useRef(notification.duration as number);
+  const startedAt = useRef(0);
 
-  const handleDismiss = () => {
+  const handleDismiss = useCallback(() => {
     setIsExiting(true);
-    setTimeout(() => onDismiss(notification.id), 200);
-  };
+    setTimeout(() => onDismiss(notification.id), 180);
+  }, [onDismiss, notification.id]);
+
+  // The toast runs its own timer so that hover and focus can pause it.
+  useEffect(() => {
+    if (!remaining.current || paused) return;
+    startedAt.current = Date.now();
+    const timer = setTimeout(handleDismiss, remaining.current);
+    return () => {
+      clearTimeout(timer);
+      remaining.current = Math.max(500, remaining.current - (Date.now() - startedAt.current));
+    };
+  }, [paused, handleDismiss]);
 
   const color = COLORS[notification.type] || COLORS.info;
+  const isError = notification.type === "error";
   return (
     <div
-      role="alert"
-      aria-live="polite"
+      role={isError ? "alert" : "status"}
       onClick={notification.onClick}
-      className="flex w-[min(380px,calc(100vw-32px))] items-start gap-3 rounded-card border border-border bg-surface px-3.5 py-3 text-text-main shadow-elevated"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      className={`relative flex w-full items-start gap-3 overflow-hidden rounded-[12px] py-[11px] pe-3.5 ps-[18px] text-text-main shadow-[var(--shadow-2)] ${
+        isExiting ? "anim-toast-out" : "anim-toast-in"
+      }`}
       style={{
+        background: `color-mix(in srgb, var(--color-surface) 45%, ${color.ground})`,
         cursor: notification.onClick ? "pointer" : "default",
-        animation: isExiting ? "toastOut 0.15s ease-in forwards" : "toastIn 0.2s ease-out forwards",
       }}
     >
+      <span className={`absolute inset-y-0 start-0 w-1 ${color.bar}`} aria-hidden="true" />
       <span
         className={`material-symbols-outlined mt-px shrink-0 text-[18px] ${color.icon}`}
         aria-hidden="true"
@@ -79,22 +100,36 @@ function Toast({ notification, onDismiss }) {
       </span>
       <div className="min-w-0 flex-1">
         {notification.title && (
-          <div className="mb-0.5 text-sm font-medium text-text-main">
+          <div className="mb-0.5 text-[13px] font-semibold text-text-main">
             {toToastText(notification.title)}
           </div>
         )}
-        <div className="break-words text-[13px] leading-snug text-text-muted">
+        <div className="break-words text-[13px] font-semibold leading-snug text-text-main">
           {toToastText(notification.message)}
         </div>
       </div>
+      {notification.action && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            notification.action.run();
+            handleDismiss();
+          }}
+          className="shrink-0 cursor-pointer rounded-control px-2.5 py-1 text-xs font-semibold text-primary-text transition-colors hover:bg-primary-soft"
+        >
+          {notification.action.label}
+        </button>
+      )}
       {notification.dismissible && (
         <button
+          type="button"
           onClick={(e) => {
             e.stopPropagation();
             handleDismiss();
           }}
           aria-label={t("dismissNotification")}
-          className="-me-1 -mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="-me-1 -mt-0.5 flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
         >
           <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
             close
@@ -105,43 +140,22 @@ function Toast({ notification, onDismiss }) {
   );
 }
 
+// Phone: above the bar, 12 px from each side. Wide: top right, 360 px.
 export default function NotificationToast() {
   const { notifications, removeNotification } = useNotificationStore();
 
   if (notifications.length === 0) return null;
 
   return (
-    <>
-      <style>{`
-        @keyframes toastIn {
-          from { opacity: 0; transform: translateY(-4px); }
-          to   { opacity: 1; transform: translateY(0); }
-        }
-        @keyframes toastOut {
-          from { opacity: 1; transform: translateY(0); }
-          to   { opacity: 0; transform: translateY(-4px); }
-        }
-      `}</style>
-      <div
-        aria-live="polite"
-        aria-atomic="false"
-        style={{
-          position: "fixed",
-          top: "16px",
-          insetInlineEnd: "16px",
-          zIndex: 9999,
-          display: "flex",
-          flexDirection: "column",
-          gap: "8px",
-          pointerEvents: "none",
-        }}
-      >
-        {notifications.map((n) => (
-          <div key={n.id} style={{ pointerEvents: "auto" }}>
-            <Toast notification={n} onDismiss={removeNotification} />
-          </div>
-        ))}
-      </div>
-    </>
+    <div
+      aria-atomic="false"
+      className="pointer-events-none fixed z-[9999] flex flex-col gap-2 inset-x-3 bottom-[calc(84px+env(safe-area-inset-bottom))] wide:inset-x-auto wide:bottom-auto wide:end-5 wide:top-[72px] wide:w-[360px]"
+    >
+      {notifications.map((n) => (
+        <div key={n.id} className="pointer-events-auto">
+          <Toast notification={n} onDismiss={removeNotification} />
+        </div>
+      ))}
+    </div>
   );
 }

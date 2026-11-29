@@ -2,7 +2,7 @@
 
 import { cn } from "@/shared/utils/cn";
 
-interface CheckboxProps extends React.InputHTMLAttributes<HTMLInputElement> {
+interface CheckboxProps extends React.ComponentProps<"input"> {
   label?: React.ReactNode;
 }
 
@@ -17,15 +17,21 @@ export default function Checkbox({ label, className, id, ...props }: CheckboxPro
       type="checkbox"
       id={id}
       className={cn(
-        "h-4 w-4 shrink-0 cursor-pointer rounded-[4px] accent-[var(--color-primary)]",
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+        "size-[18px] shrink-0 cursor-pointer rounded-[5px] accent-[var(--color-primary)]",
+        "focus-visible:outline-none",
         "disabled:cursor-not-allowed disabled:opacity-50",
         className
       )}
       {...props}
     />
   );
-  if (!label) return box;
+  // The wrapping label is the press area (44 px on touch), also without a text.
+  if (!label)
+    return (
+      <label className="inline-flex cursor-pointer items-center justify-center [@media(pointer:coarse)]:min-h-[44px] [@media(pointer:coarse)]:min-w-[44px]">
+        {box}
+      </label>
+    );
   return (
     <label
       htmlFor={id}

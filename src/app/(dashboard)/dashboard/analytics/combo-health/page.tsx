@@ -2,6 +2,6 @@
 
 import ComboHealthTab from "../ComboHealthTab";
 
-export default function AnalyticsComboHealthPage() {
+export default function Page() {
   return <ComboHealthTab />;
 }

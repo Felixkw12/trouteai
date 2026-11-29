@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Button, Card, Toggle } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, SwitchRow, FieldBlock } from "@/shared/components/easy";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 
@@ -25,6 +26,7 @@ const DEFAULTS: ModelLockoutSettings = {
 
 function NumberField({
   label,
+  sub,
   value,
   suffix,
   min = 0,
@@ -33,6 +35,7 @@ function NumberField({
   onChange,
 }: {
   label: string;
+  sub?: string;
   value: number;
   suffix?: string;
   min?: number;
@@ -41,14 +44,11 @@ function NumberField({
   onChange: (value: number) => void;
 }) {
   return (
-    <label className="flex flex-col gap-1">
-      <span className="flex items-center justify-between text-xs text-text-muted">
-        <span>{label}</span>
-        {hint ? <span className="text-text-soft">{hint}</span> : null}
-      </span>
+    <FieldBlock title={label} sub={sub}>
       <div className="flex items-center gap-2">
         <input
           type="number"
+          aria-label={label}
           min={min}
           max={max}
           value={value}
@@ -59,11 +59,12 @@ function NumberField({
               onChange(nextValue);
             }
           }}
-          className="w-full rounded-lg border border-border bg-bg-subtle px-3 py-2 text-sm"
+          className="min-h-[var(--tap)] w-full rounded-control border border-border-strong bg-surface px-3 text-[16px] text-text-main focus:border-primary focus:outline-none sm:text-sm"
         />
         {suffix ? <span className="text-xs text-text-muted">{suffix}</span> : null}
       </div>
-    </label>
+      {hint ? <p className="mt-1.5 text-xs text-text-muted">{hint}</p> : null}
+    </FieldBlock>
   );
 }
 
@@ -248,12 +249,6 @@ export default function ModelLockoutCard() {
     setErrorCodesInput("");
   };
 
-  const fmt = (ms: number) => {
-    if (ms >= 60_000) return `${ms / 1000 / 60}m`;
-    if (ms >= 1_000) return `${ms / 1000}s`;
-    return `${ms}ms`;
-  };
-
   const notifyRef = useRef<HTMLAudioElement | null>(null);
   const playNotify = useCallback(() => {
     try {
@@ -272,93 +267,71 @@ export default function ModelLockoutCard() {
 
   if (loading) {
     return (
-      <Card className="p-6">
-        <div className="flex items-center gap-2 text-sm text-text-muted">
-          <span className="material-symbols-outlined animate-spin">progress_activity</span>
-          {t("modelLockoutLoading")}
-        </div>
-      </Card>
+      <section>
+        <GroupHead title={t("modelLockout")} />
+        <Rows>
+          <div
+            data-easy="row"
+            className="flex items-center gap-2 px-4 py-3 text-sm text-text-muted"
+          >
+            <span className="material-symbols-outlined animate-spin">progress_activity</span>
+            {t("modelLockoutLoading")}
+          </div>
+        </Rows>
+      </section>
     );
   }
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">gpp_maybe</span>
-            <h2 className="text-sm font-semibold text-text-main">{t("modelLockout")}</h2>
-          </div>
-          <p className="text-sm text-text-muted">{t("modelLockoutPageDescription")}</p>
-        </div>
-        {hasChanges ? (
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={handleReset}>
-              {tc("cancel")}
-            </Button>
-            <Button size="sm" variant="primary" icon="save" onClick={handleSave} disabled={saving}>
-              {saving ? tc("saving") : tc("save")}
-            </Button>
-          </div>
-        ) : (
-          <Button size="sm" variant="secondary" onClick={handleResetDefaults}>
-            {t("resetDefaults")}
-          </Button>
-        )}
-      </div>
+    <section>
+      <GroupHead title={t("modelLockout")} />
+      <Rows>
+        <p data-easy="row" className="px-4 py-3 text-[12.5px] leading-snug text-text-muted">
+          {t("modelLockoutPageDescription")}
+        </p>
 
-      <div className="space-y-5">
-        {/* Master toggle */}
-        <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-          <Toggle
-            checked={draft.enabled}
-            onChange={(checked) => {
-              setDraft((prev) => ({ ...prev, enabled: checked }));
-              playNotify();
-            }}
-            label={t("modelLockoutEnabled")}
-            description={t("modelLockoutEnabledDescription")}
-          />
-        </div>
+        <SwitchRow
+          title={t("modelLockoutEnabled")}
+          sub={t("modelLockoutEnabledDescription")}
+          checked={draft.enabled}
+          onChange={(checked) => {
+            setDraft((prev) => ({ ...prev, enabled: checked }));
+            playNotify();
+          }}
+        />
 
-        {/* Error codes — tag input */}
-        <div className="rounded-lg border border-border bg-bg-subtle p-4">
-          <label className="flex flex-col gap-1.5">
-            <span className="text-sm font-medium text-text-main">
-              {t("modelLockoutErrorCodes")}
-            </span>
-            <span className="text-xs text-text-muted">
-              {t("modelLockoutErrorCodesDescription")}
-            </span>
-          </label>
-
-          {/* Chips row */}
+        <FieldBlock
+          title={t("modelLockoutErrorCodes")}
+          sub={t("modelLockoutErrorCodesDescription")}
+        >
           {draft.errorCodes.length > 0 && (
-            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+            <div className="mb-3 flex flex-wrap items-center gap-1.5">
               {draft.errorCodes.map((code) => (
                 <span
                   key={code}
-                  className="inline-flex items-center gap-1 rounded-md bg-primary/10 text-primary-text border border-primary/20 px-2 py-1 text-sm font-medium"
+                  className="inline-flex items-center gap-1 rounded-full bg-primary-soft py-0.5 ps-3 text-sm font-medium text-primary-text"
                 >
                   {code}
                   <button
                     type="button"
                     onClick={() => removeErrorCode(code)}
-                    className="inline-flex size-4 items-center justify-center rounded-sm hover:bg-primary/20 transition-colors"
+                    className="inline-flex size-11 items-center justify-center rounded-full transition-colors hover:bg-surface-2"
                     aria-label={t("removeErrorCode", { code })}
                   >
-                    <span className="material-symbols-outlined text-sm leading-none">close</span>
+                    <span className="material-symbols-outlined text-[18px] leading-none">
+                      close
+                    </span>
                   </button>
                 </span>
               ))}
             </div>
           )}
 
-          {/* Input row */}
-          <div className="mt-3 flex items-center gap-2">
+          <div className="flex items-center gap-2">
             <input
               type="text"
               inputMode="numeric"
+              aria-label={t("addErrorCode")}
               value={errorCodesInput}
               onChange={(e) => {
                 const raw = e.target.value.replace(/[^0-9]/g, "");
@@ -371,98 +344,97 @@ export default function ModelLockoutCard() {
                 }
               }}
               placeholder={t("addErrorCode")}
-              className="w-32 rounded-lg border border-border bg-bg px-3 py-2 text-sm outline-none focus:border-primary transition-colors placeholder:text-text-muted"
+              className="min-h-[var(--tap)] min-w-0 flex-1 rounded-control border border-border-strong bg-surface px-3 text-[16px] text-text-main outline-none transition-colors placeholder:text-text-muted focus:border-primary sm:text-sm"
             />
             <button
               type="button"
               onClick={() => commitErrorCodes()}
               disabled={!errorCodesInput.trim()}
-              className="rounded-lg border border-border bg-bg px-3 py-2 text-sm text-text-muted hover:text-text-main hover:border-primary/40 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+              className="min-h-[var(--tap)] shrink-0 rounded-control border border-border-strong bg-surface px-4 text-sm font-semibold text-text-main transition-colors hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-40"
             >
               {tc("add")}
             </button>
           </div>
 
-          {/* Suggested common codes — chips as clickable suggestions */}
           {draft.errorCodes.length === 0 && errorCodesInput === "" && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
-              <span className="mr-1 text-xs text-text-muted">{t("suggestions")}</span>
+              <span className="me-1 text-xs text-text-muted">{t("suggestions")}</span>
               {[403, 404, 429, 502, 503, 504].map((code) => (
                 <button
                   key={code}
                   type="button"
                   onClick={() => commitErrorCodes(String(code))}
-                  className="inline-flex items-center px-2 py-0.5 rounded-full bg-surface text-xs text-text-muted border border-border/40 hover:border-primary/40 hover:text-primary-text transition-colors"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border-strong bg-surface px-3 text-xs text-text-muted transition-colors hover:text-primary-text"
                 >
                   +{code}
                 </button>
               ))}
             </div>
           )}
-        </div>
+        </FieldBlock>
 
-        {/* Cooldowns - grid */}
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <div className="rounded-lg border border-border bg-bg-subtle p-4">
-            <NumberField
-              label={t("modelLockoutBaseCooldown")}
-              value={draft.baseCooldownMs}
-              min={5000}
-              max={600000}
-              suffix="ms"
-              hint="5,000ms — 600,000ms"
-              onChange={(baseCooldownMs) => setDraft((prev) => ({ ...prev, baseCooldownMs }))}
-            />
-            <p className="mt-1.5 text-xs text-text-muted">
-              {t("modelLockoutBaseCooldownDescription")}
-            </p>
-          </div>
+        <NumberField
+          label={t("modelLockoutBaseCooldown")}
+          sub={t("modelLockoutBaseCooldownDescription")}
+          value={draft.baseCooldownMs}
+          min={5000}
+          max={600000}
+          suffix="ms"
+          hint="5,000ms — 600,000ms"
+          onChange={(baseCooldownMs) => setDraft((prev) => ({ ...prev, baseCooldownMs }))}
+        />
 
-          <div className="rounded-lg border border-border bg-bg-subtle p-4">
-            <NumberField
-              label={t("modelLockoutMaxCooldown")}
-              value={draft.maxCooldownMs}
-              min={draft.baseCooldownMs}
-              max={3600000}
-              suffix="ms"
-              hint={t("modelLockoutMaxCooldownHint")}
-              onChange={(maxCooldownMs) => setDraft((prev) => ({ ...prev, maxCooldownMs }))}
-            />
-            <p className="mt-1.5 text-xs text-text-muted">
-              {t("modelLockoutMaxCooldownDescription")}
-            </p>
-          </div>
-        </div>
+        <NumberField
+          label={t("modelLockoutMaxCooldown")}
+          sub={t("modelLockoutMaxCooldownDescription")}
+          value={draft.maxCooldownMs}
+          min={draft.baseCooldownMs}
+          max={3600000}
+          suffix="ms"
+          hint={t("modelLockoutMaxCooldownHint")}
+          onChange={(maxCooldownMs) => setDraft((prev) => ({ ...prev, maxCooldownMs }))}
+        />
 
-        {/* Exponential backoff */}
-        <div className="rounded-lg border border-border bg-bg-subtle px-4 py-3">
-          <Toggle
-            checked={draft.useExponentialBackoff}
-            onChange={(checked) => {
-              setDraft((prev) => ({
-                ...prev,
-                useExponentialBackoff: checked,
-              }));
-              playNotify();
-            }}
-            label={t("modelLockoutExponentialBackoff")}
-            description={t("modelLockoutExponentialBackoffDescription")}
-          />
-        </div>
+        <SwitchRow
+          title={t("modelLockoutExponentialBackoff")}
+          sub={t("modelLockoutExponentialBackoffDescription")}
+          checked={draft.useExponentialBackoff}
+          onChange={(checked) => {
+            setDraft((prev) => ({
+              ...prev,
+              useExponentialBackoff: checked,
+            }));
+            playNotify();
+          }}
+        />
 
-        {/* Max backoff steps */}
-        <div className="rounded-lg border border-border bg-bg-subtle p-4">
-          <NumberField
-            label={t("modelLockoutMaxBackoffSteps")}
-            value={draft.maxBackoffSteps}
-            min={0}
-            onChange={(maxBackoffSteps) => setDraft((prev) => ({ ...prev, maxBackoffSteps }))}
-          />
-          <p className="mt-1.5 text-xs text-text-muted">
-            {t("modelLockoutMaxBackoffStepsDescription")}
-          </p>
+        <NumberField
+          label={t("modelLockoutMaxBackoffSteps")}
+          sub={t("modelLockoutMaxBackoffStepsDescription")}
+          value={draft.maxBackoffSteps}
+          min={0}
+          onChange={(maxBackoffSteps) => setDraft((prev) => ({ ...prev, maxBackoffSteps }))}
+        />
+
+        <div data-easy="row" className="flex flex-wrap items-center justify-end gap-2 px-4 py-3">
+          <Button variant="secondary" onClick={handleResetDefaults} disabled={saving}>
+            {t("resetDefaults")}
+          </Button>
+          {hasChanges && (
+            <Button variant="secondary" onClick={handleReset} disabled={saving}>
+              {tc("cancel")}
+            </Button>
+          )}
+          <Button
+            variant="primary"
+            icon="save"
+            onClick={handleSave}
+            disabled={!hasChanges || saving}
+          >
+            {saving ? tc("saving") : tc("save")}
+          </Button>
         </div>
-      </div>
-    </Card>
+      </Rows>
+    </section>
   );
 }

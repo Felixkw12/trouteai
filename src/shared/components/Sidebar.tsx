@@ -1,19 +1,14 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { cn } from "@/shared/utils/cn";
+import { useNeedsStore } from "@/store/needsStore";
+import BrandMark from "./layouts/BrandMark";
+import RestartButton from "./layouts/RestartButton";
 import { getActiveSidebarHref } from "@/shared/utils/sidebarRouteMatch";
-import {
-  expandActiveSection,
-  hydrateExpandedSections,
-  toggleExpandedSection,
-} from "@/shared/utils/sidebarExpansionState";
 import { APP_CONFIG } from "@/shared/constants/appConfig";
 import BrandCredit from "@/shared/components/BrandCredit";
-import Button from "./Button";
-import { ConfirmModal } from "./Modal";
 import { useTranslations } from "next-intl";
 import {
   HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY,
@@ -21,7 +16,6 @@ import {
 } from "@/shared/constants/sidebarGroupVisibility";
 import {
   HIDDEN_SIDEBAR_ITEMS_SETTING_KEY,
-  SIDEBAR_PRESET_KEY,
   SIDEBAR_SETTINGS_UPDATED_EVENT,
   SIDEBAR_SECTION_ORDER_KEY,
   SIDEBAR_ITEM_ORDER_KEY,
@@ -31,8 +25,6 @@ import {
   normalizeHiddenSidebarItems,
   applySectionOrder,
   applyItemOrder,
-  getSidebarPresetHiddenItems,
-  type SidebarPresetId,
   type SidebarSectionId,
   type SidebarItemDefinition,
   type SidebarItemGroup,
@@ -40,93 +32,25 @@ import {
 } from "@/shared/constants/sidebarVisibility";
 
 const isE2EMode = process.env.NEXT_PUBLIC_TROUTEAI_E2E_MODE === "1";
-const DEFAULT_EXPANDED: SidebarSectionId = "setup";
-const EXPANDED_SECTIONS_KEY = "sidebar-expanded-sections";
-const PINNED_SECTIONS_KEY = "sidebar-pinned-sections";
-// A menu this short (e.g. the simple menu) shows every section open, without the accordion.
-const SHORT_MENU_MAX_ITEMS = 12;
 
-type SidebarProps = {
-  onClose?: () => void;
-  collapsed?: boolean;
-  onToggleCollapse?: () => void;
-};
-
-type HoveredItem = { id: string; label: string; x: number; y: number } | null;
-
-function loadFromStorage<T>(key: string, fallback: T): T {
-  try {
-    const stored = localStorage.getItem(key);
-    if (stored) {
-      const parsed = JSON.parse(stored);
-      if (Array.isArray(parsed)) return parsed as T;
-    }
-  } catch {}
-  return fallback;
-}
-
-function saveToStorage(key: string, value: unknown) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch {}
-}
-
-export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }: SidebarProps) {
+/** The wide menu: the ten items of the gateway, in groups that are always open. On a phone the bar and
+    the More page take its place (see BottomBar and the More page). */
+export default function Sidebar() {
   const pathname = usePathname();
   const t = useTranslations("sidebar");
-  const tc = useTranslations("common");
-  const sidebarRef = useRef<HTMLElement>(null);
-  const [showRestartModal, setShowRestartModal] = useState(false);
-  const [isRestarting, setIsRestarting] = useState(false);
-  const [isDisconnected, setIsDisconnected] = useState(false);
-  const [showDebug, setShowDebug] = useState(false);
   const [hiddenSidebarItems, setHiddenSidebarItems] = useState<string[]>([]);
-  // Nav items render only after settings load, so the full menu never flashes before the
-  // saved (often much shorter) menu replaces it.
+  // Nav items render only after settings load, so the full menu never flashes before a saved
+  // choice (hidden items, order) is applied.
   const [sidebarSettingsLoaded, setSidebarSettingsLoaded] = useState(false);
-  const [isSwitchingMenu, setIsSwitchingMenu] = useState(false);
   const [hiddenSidebarGroupLabels, setHiddenSidebarGroupLabels] = useState<string[]>([]);
   const [sidebarSectionOrder, setSidebarSectionOrder] = useState<SidebarSectionId[]>([]);
   const [sidebarItemOrder, setSidebarItemOrder] = useState<SidebarItemOrder>({});
   const [customAppName, setCustomAppName] = useState<string | null>(null);
   const [customLogo, setCustomLogo] = useState<string | null>(null);
-  const [expandedSections, setExpandedSections] = useState<Set<SidebarSectionId>>(
-    new Set([DEFAULT_EXPANDED])
-  );
-  const [pinnedSections, setPinnedSections] = useState<Set<SidebarSectionId>>(new Set());
-  const [sidebarExpansionLoaded, setSidebarExpansionLoaded] = useState(false);
-  const skipInitialActiveExpansion = useRef(false);
-  const [hoveredItem, setHoveredItem] = useState<HoveredItem>(null);
-
-  // Load persisted state on mount. A stored [] intentionally means "all sections collapsed".
-  useEffect(() => {
-    const storedExpanded = loadFromStorage<SidebarSectionId[]>(EXPANDED_SECTIONS_KEY, [
-      DEFAULT_EXPANDED,
-    ]);
-    const pinnedRaw = (() => {
-      try {
-        return localStorage.getItem(PINNED_SECTIONS_KEY);
-      } catch {
-        return null;
-      }
-    })();
-    const storedPinned: SidebarSectionId[] =
-      pinnedRaw !== null
-        ? (JSON.parse(pinnedRaw) as SidebarSectionId[])
-        : (SIDEBAR_SECTIONS.filter((s) => s.defaultPinned).map((s) => s.id) as SidebarSectionId[]);
-
-    const initialPinned = new Set<SidebarSectionId>(storedPinned);
-    const initialExpanded = hydrateExpandedSections(storedExpanded, initialPinned);
-
-    skipInitialActiveExpansion.current = storedExpanded.length === 0;
-    setExpandedSections(initialExpanded);
-    setPinnedSections(initialPinned);
-    setSidebarExpansionLoaded(true);
-  }, []);
+  const needs = useNeedsStore((state) => state.count);
 
   useEffect(() => {
     const applySettings = (data) => {
-      setShowDebug(data?.debugMode === true);
       setHiddenSidebarItems(normalizeHiddenSidebarItems(data?.[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]));
       setHiddenSidebarGroupLabels(
         normalizeHiddenSidebarGroupLabels(data?.[HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY])
@@ -151,7 +75,6 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
 
     const handleSettingsUpdated = (event: Event) => {
       const detail = (event as CustomEvent<Record<string, unknown>>).detail || {};
-      if ("debugMode" in detail) setShowDebug(detail.debugMode === true);
       if (HIDDEN_SIDEBAR_ITEMS_SETTING_KEY in detail) {
         setHiddenSidebarItems(
           normalizeHiddenSidebarItems(detail[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY])
@@ -193,7 +116,6 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
 
   const resolveItem = (item: SidebarItemDefinition, hidden: Set<string>) => {
     if (hidden.has(item.id)) return null;
-    if (item.debugOnly && !showDebug) return null;
     const subtitle = item.subtitleKey
       ? getSidebarLabel(item.subtitleKey, item.subtitleFallback ?? "")
       : item.subtitleFallback;
@@ -208,7 +130,7 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
   const hiddenSidebarGroupLabelsSet = new Set(hiddenSidebarGroupLabels);
 
   const orderedSections = applySectionOrder(
-    SIDEBAR_SECTIONS.filter((section) => section.visibility !== "debug" || showDebug),
+    SIDEBAR_SECTIONS,
     sidebarSectionOrder
   );
 
@@ -256,12 +178,7 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
       return allItems.length > 0;
     });
 
-  const allVisibleItems = visibleSections.flatMap((section) =>
-    section.children.flatMap((child: any) => (child.type === "group" ? child.items : [child]))
-  );
-  const isShortMenu = allVisibleItems.length <= SHORT_MENU_MAX_ITEMS;
-
-  // A page that is not in the menu lights the menu item it belongs to (logs under Usage).
+  // A detail page lights the menu item it belongs to; every other page lights its own item.
   const activeHref = (() => {
     const pages = ALL_PAGE_SECTIONS.flatMap(getSectionItems);
     const own = pages.find((item) => item.href === getActiveSidebarHref(pathname, pages));
@@ -271,175 +188,19 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
 
   const displaySections = visibleSections;
 
-  // Keep the active page visible while preserving accordion semantics for unpinned sections.
-  useEffect(() => {
-    if (collapsed || !sidebarExpansionLoaded) return;
-    if (skipInitialActiveExpansion.current) {
-      skipInitialActiveExpansion.current = false;
-      return;
-    }
-    for (const section of visibleSections) {
-      const sectionItems = section.children.flatMap((child: any) =>
-        child.type === "group" ? child.items : [child]
-      );
-      if (sectionItems.some((item: any) => !item.external && item.href === activeHref)) {
-        setExpandedSections((prev) => {
-          const next = expandActiveSection(pinnedSections, section.id as SidebarSectionId);
-          if ([...next].every((id) => prev.has(id)) && next.size === prev.size) return prev;
-          saveToStorage(EXPANDED_SECTIONS_KEY, [...next]);
-          return next;
-        });
-        break;
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeHref, collapsed, pinnedSections, sidebarExpansionLoaded]);
-
-  // Accordion toggle: opening a section closes all non-pinned sections
-  const toggleSection = useCallback(
-    (sectionId: SidebarSectionId) => {
-      setExpandedSections((prev) => {
-        const next = toggleExpandedSection(prev, pinnedSections, sectionId);
-        saveToStorage(EXPANDED_SECTIONS_KEY, [...next]);
-        return next;
-      });
-    },
-    [pinnedSections]
-  );
-
-  const togglePin = useCallback((sectionId: SidebarSectionId) => {
-    setPinnedSections((prev) => {
-      const next = new Set(prev);
-      if (next.has(sectionId)) {
-        next.delete(sectionId);
-      } else {
-        next.add(sectionId);
-        // Ensure the section is expanded when pinned
-        setExpandedSections((prevExp) => {
-          if (prevExp.has(sectionId)) return prevExp;
-          const nextExp = new Set(prevExp);
-          nextExp.add(sectionId);
-          saveToStorage(EXPANDED_SECTIONS_KEY, [...nextExp]);
-          return nextExp;
-        });
-      }
-      saveToStorage(PINNED_SECTIONS_KEY, [...next]);
-      return next;
-    });
-  }, []);
-
-  const handleRestart = async () => {
-    setIsRestarting(true);
-    try {
-      const res = await fetch("/api/restart", { method: "POST" });
-      if (!res.ok) {
-        // Nothing would start the server again: say so instead of showing "disconnected".
-        const body = await res.json().catch(() => null);
-        setIsRestarting(false);
-        setShowRestartModal(false);
-        globalThis.alert(body?.error?.message || `Restart failed (HTTP ${res.status}).`);
-        return;
-      }
-    } catch (e) {
-      // Expected to fail as server restarts
-    }
-    setIsRestarting(false);
-    setShowRestartModal(false);
-    setIsDisconnected(true);
-    setTimeout(() => globalThis.location.reload(), 3000);
-  };
-
-  // Footer toggle: nothing hidden → offer the simple menu; anything hidden → offer everything.
-  const isShowingAllMenus = hiddenSidebarItems.length === 0;
-  const menuToggleLabel = isShowingAllMenus
-    ? getSidebarLabel("simpleMenu", "Simple menu")
-    : getSidebarLabel("showAllMenus", "Show all menus");
-  const menuToggleHint = isShowingAllMenus
-    ? getSidebarLabel("simpleMenuHint", "Show only the main pages")
-    : getSidebarLabel("showAllMenusHint", "Show every page in the menu");
-
-  const handleMenuModeToggle = async () => {
-    const presetId: SidebarPresetId = isShowingAllMenus ? "minimal" : "all";
-    const updates = {
-      [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: getSidebarPresetHiddenItems(presetId),
-      [SIDEBAR_PRESET_KEY]: presetId,
-    };
-    setIsSwitchingMenu(true);
-    try {
-      const res = await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
-      });
-      if (res.ok) {
-        window.dispatchEvent(new CustomEvent(SIDEBAR_SETTINGS_UPDATED_EVENT, { detail: updates }));
-      } else {
-        console.error("Failed to switch the sidebar menu:", res.statusText);
-      }
-    } catch (err) {
-      console.error("Error switching the sidebar menu:", err);
-    } finally {
-      setIsSwitchingMenu(false);
-    }
-  };
-
-  const handleMouseEnter = useCallback(
-    (e: React.MouseEvent<HTMLElement>, id: string, label: string) => {
-      if (!collapsed) return;
-      const rect = e.currentTarget.getBoundingClientRect();
-      const sidebarRect = sidebarRef.current?.getBoundingClientRect();
-      setHoveredItem({
-        id,
-        label,
-        x: (sidebarRect?.right ?? 64) + 8,
-        y: rect.top + rect.height / 2,
-      });
-    },
-    [collapsed]
-  );
-
-  const handleMouseLeave = useCallback(() => setHoveredItem(null), []);
-
   const renderNavLink = (item) => {
     const active = !item.external && activeHref === item.href;
-    const className = cn(
-      "group relative flex min-h-9 items-center gap-2.5 rounded-md text-sm transition-colors",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-      collapsed ? "mx-auto size-9 justify-center" : "px-2 py-1",
-      active
-        ? "bg-surface-2 font-medium text-text-main"
-        : "text-text-muted hover:bg-surface-2 hover:text-text-main"
-    );
-    const iconClassName = cn(
-      "material-symbols-outlined shrink-0 text-[18px] transition-colors",
-      active ? "fill-1 text-primary-text" : "text-text-muted group-hover:text-text-main"
-    );
     const content = (
       <>
-        {active && (
-          <span
-            aria-hidden="true"
-            className={cn(
-              "absolute start-0 top-1/2 w-0.5 -translate-y-1/2 rounded-full bg-primary",
-              collapsed ? "h-5" : "h-4"
-            )}
-          />
-        )}
-        <span className={iconClassName} aria-hidden="true">
+        <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
           {item.icon}
         </span>
-        {!collapsed && (
-          <span className="truncate" title={item.subtitle || item.label}>
-            {item.label}
-          </span>
-        )}
+        <span className="min-w-0 flex-1 truncate" title={item.subtitle || item.label}>
+          {item.label}
+        </span>
+        {item.id === "home" && needs > 0 && <span className="nav-badge">{needs}</span>}
       </>
     );
-    const sharedProps = {
-      onMouseEnter: (e: React.MouseEvent<HTMLElement>) => handleMouseEnter(e, item.id, item.label),
-      onMouseLeave: handleMouseLeave,
-    };
-
     if (item.external) {
       return (
         <a
@@ -447,23 +208,19 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
           href={item.href}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={onClose}
-          className={className}
-          {...sharedProps}
+          data-easy="item"
         >
           {content}
         </a>
       );
     }
-
     return (
       <Link
         key={item.href}
         href={item.href}
         prefetch={false}
-        onClick={onClose}
-        className={className}
-        {...sharedProps}
+        data-easy="item"
+        aria-current={active ? "page" : undefined}
       >
         {content}
       </Link>
@@ -473,11 +230,8 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
   return (
     <>
       <aside
-        ref={sidebarRef}
-        className={cn(
-          "flex h-full min-h-0 flex-col border-e border-border bg-sidebar transition-[width] duration-200 ease-out",
-          collapsed ? "w-14" : "w-[232px]"
-        )}
+        data-easy="menu"
+        className="sticky top-0 hidden h-dvh w-[232px] shrink-0 flex-col border-e border-border bg-sidebar px-3.5 pb-3.5 pt-[18px] wide:flex"
       >
         <a
           href="#main-content"
@@ -486,269 +240,71 @@ export default function Sidebar({ onClose, collapsed = false, onToggleCollapse }
           {t("skipToContent")}
         </a>
 
-        <div
-          className={cn(
-            "flex h-12 shrink-0 items-center gap-2 border-b border-border",
-            collapsed ? "flex-col justify-center px-2 h-auto py-2" : "px-3"
-          )}
+        <Link
+          href="/home"
+          prefetch={false}
+          className="mb-[18px] flex min-w-0 items-center gap-2.5 rounded-control px-1"
         >
-          <Link
-            href="/home"
-            prefetch={false}
-            className={cn(
-              "flex min-w-0 items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-              collapsed ? "justify-center" : "flex-1 gap-2"
-            )}
+          <BrandMark size={36} logo={customLogo} name={customAppName || APP_CONFIG.name} />
+          <span
+            className="truncate text-[19px] font-bold tracking-[-0.01em] text-text-main"
+            title={customAppName || APP_CONFIG.name}
           >
-            <div className="flex size-7 shrink-0 items-center justify-center rounded-md bg-primary text-on-primary">
-              {customLogo ? (
-                <img
-                  src={customLogo}
-                  alt={customAppName || APP_CONFIG.name}
-                  className="size-4 object-contain"
-                />
-              ) : (
-                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                  alt_route
-                </span>
-              )}
-            </div>
-            {!collapsed && (
-              <div className="flex min-w-0 flex-col leading-tight">
-                <h1
-                  className="truncate text-sm font-semibold tracking-tight text-text-main"
-                  title={customAppName || APP_CONFIG.name}
-                >
-                  {customAppName || APP_CONFIG.name}
-                </h1>
-                <span className="truncate text-[11px] text-text-muted">
-                  {APP_CONFIG.description}
-                </span>
-              </div>
-            )}
-          </Link>
-          {onToggleCollapse && (
-            <button
-              type="button"
-              onClick={onToggleCollapse}
-              title={collapsed ? t("expandSidebar") : t("collapseSidebar")}
-              aria-expanded={!collapsed}
-              aria-label={collapsed ? t("expandSidebar") : t("collapseSidebar")}
-              className="flex size-7 shrink-0 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                {collapsed ? "left_panel_open" : "left_panel_close"}
-              </span>
-            </button>
-          )}
-        </div>
+            {customAppName || APP_CONFIG.name}
+          </span>
+        </Link>
 
         <nav
           aria-label={t("mainNavigation")}
-          className={cn(
-            "min-h-0 flex-1 overflow-y-auto pb-3 custom-scrollbar",
-            collapsed ? "space-y-0.5 px-2 pt-2" : "px-3 pt-3"
-          )}
+          className="min-h-0 flex-1 overflow-y-auto pb-3 custom-scrollbar"
         >
           {(sidebarSettingsLoaded ? displaySections : []).map((section, idx) => {
-            const sectionId = section.id as SidebarSectionId;
-            const isExpanded = isShortMenu || expandedSections.has(sectionId);
-            const isPinned = pinnedSections.has(sectionId);
             const isFirst = idx === 0;
             const sectionItems = section.children.flatMap((child: any) =>
               child.type === "group" ? child.items : [child]
             );
 
-            // Collapsed (mini) mode: flat items with dividers between sections
-            if (collapsed) {
-              return (
-                <div key={section.id}>
-                  {!isFirst && <div className="mx-1 my-2 border-t border-border" />}
-                  {sectionItems.map(renderNavLink)}
-                </div>
-              );
-            }
-
-            // Sections without a visible title (e.g. Home) render items directly
             if (section.showTitle === false) {
               return (
-                <div key={section.id} className={cn("space-y-0.5", !isFirst && "mt-4")}>
+                <div key={section.id} className={isFirst ? "flex flex-col gap-0.5" : "mt-3.5 flex flex-col gap-0.5"}>
                   {sectionItems.map(renderNavLink)}
                 </div>
               );
             }
 
-            // Expanded mode: collapsible section with pin (short menus: plain, always-open heading)
+            // A group: a plain label (a link when it has its own page), always open
             return (
-              <div key={section.id} className={isFirst ? "space-y-0.5" : "mt-4"}>
-                {isShortMenu ? (
-                  <div className="truncate px-2 pb-1 text-[11px] font-medium uppercase tracking-wider text-text-muted">
-                    {section.title}
-                  </div>
-                ) : (
-                  <div
-                    className="group/header flex cursor-pointer items-center gap-0.5 rounded-md px-2 py-1 transition-colors hover:bg-surface-2"
-                    onClick={() => toggleSection(sectionId)}
-                    role="button"
-                    aria-expanded={isExpanded}
+              <div key={section.id} className={isFirst ? "flex flex-col gap-0.5" : "mt-3.5 flex flex-col gap-0.5"}>
+                {section.headingHref ? (
+                  <Link
+                    href={section.headingHref}
+                    prefetch={false}
+                    className="nav-group-title block hover:text-text-main"
                   >
-                    <span className="flex-1 truncate text-[11px] font-medium uppercase tracking-wider text-text-muted transition-colors group-hover/header:text-text-main">
-                      {section.title}
-                    </span>
-
-                    {/* Pin button — right side near chevron */}
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        togglePin(sectionId);
-                      }}
-                      title={isPinned ? t("unpinSection") : t("pinSectionOpen")}
-                      className={cn(
-                        "shrink-0 rounded p-0.5 transition-opacity",
-                        isPinned
-                          ? "text-primary-text opacity-100"
-                          : "text-text-muted/60 opacity-0 hover:text-text-main group-hover/header:opacity-100"
-                      )}
-                    >
-                      <span
-                        className="material-symbols-outlined"
-                        style={{
-                          fontSize: "12px",
-                          ...(isPinned ? { fontVariationSettings: "'FILL' 1" } : {}),
-                        }}
-                      >
-                        push_pin
-                      </span>
-                    </button>
-
-                    <span
-                      className={cn(
-                        "material-symbols-outlined shrink-0 text-[16px] text-text-muted/60 transition-transform duration-200 group-hover/header:text-text-muted",
-                        isExpanded && "rotate-180"
-                      )}
-                    >
-                      expand_more
-                    </span>
-                  </div>
+                    {section.title}
+                  </Link>
+                ) : (
+                  <div className="nav-group-title">{section.title}</div>
                 )}
-
-                {isExpanded && (
-                  <div className="mt-0.5 space-y-0.5">
-                    {section.children.map((child: any) => {
-                      if (child.type === "group") {
-                        if (child.items.length === 0) return null;
-                        const separatorHidden = child.separatorHidden === true;
-                        return (
-                          <div key={child.id} className={separatorHidden ? "mt-0.5" : "mt-3"}>
-                            {!separatorHidden && (
-                              <div className="mb-0.5 flex items-center gap-2 px-2 py-0.5">
-                                <span className="truncate text-[11px] font-medium text-text-muted">
-                                  {child.title}
-                                </span>
-                              </div>
-                            )}
-                            {child.items.map(renderNavLink)}
-                          </div>
-                        );
-                      }
-                      return renderNavLink(child);
-                    })}
-                  </div>
+                {section.children.map((child: any) =>
+                  child.type === "group" ? child.items.map(renderNavLink) : renderNavLink(child)
                 )}
               </div>
             );
           })}
         </nav>
 
-        <div className="flex shrink-0 flex-col gap-0.5 border-t border-border p-2">
-          <button
-            type="button"
-            onClick={handleMenuModeToggle}
-            disabled={!sidebarSettingsLoaded || isSwitchingMenu}
-            aria-busy={isSwitchingMenu}
-            title={collapsed ? menuToggleLabel : menuToggleHint}
-            aria-label={collapsed ? menuToggleLabel : undefined}
-            className={cn(
-              "flex min-h-8 items-center gap-2 rounded-md text-xs font-medium transition-colors disabled:opacity-50",
-              "text-text-muted hover:bg-surface-2 hover:text-text-main",
-              "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-              collapsed ? "mx-auto size-9 justify-center" : "w-full px-2",
-              !sidebarSettingsLoaded && "invisible"
-            )}
-          >
-            <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-              {isShowingAllMenus ? "unfold_less" : "unfold_more"}
+        <div className="flex shrink-0 flex-col gap-1 border-t border-border pt-3">
+          <div className="flex items-center gap-2">
+            <span className="min-w-0 flex-1 truncate px-1 text-xs tabular-nums text-text-muted">
+              {APP_CONFIG.name} {APP_CONFIG.version}
             </span>
-            {!collapsed && <span className="truncate">{menuToggleLabel}</span>}
-          </button>
-          <div className={collapsed ? "flex flex-col gap-1" : "flex items-center gap-2"}>
-            {!collapsed && (
-              <span className="flex-1 truncate px-2 text-[11px] tabular-nums text-text-muted">
-                {APP_CONFIG.name} v{APP_CONFIG.version}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => setShowRestartModal(true)}
-              title={t("restart")}
-              aria-label={t("restart")}
-              className={cn(
-                "flex min-h-8 items-center justify-center gap-1.5 rounded-md text-xs font-medium transition-colors",
-                "text-text-muted hover:bg-surface-2 hover:text-text-main",
-                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-                collapsed ? "mx-auto size-9" : "px-2"
-              )}
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                restart_alt
-              </span>
-              {!collapsed && <span>{t("restart")}</span>}
-            </button>
+            <RestartButton />
           </div>
-          {!collapsed && <BrandCredit className="px-2" />}
+          <BrandCredit className="px-1" />
         </div>
       </aside>
 
-      {/* Styled tooltip for collapsed (mini) sidebar */}
-      {collapsed && hoveredItem && (
-        <div
-          className="fixed z-[200] pointer-events-none flex items-center"
-          style={{ left: hoveredItem.x, top: hoveredItem.y, transform: "translateY(-50%)" }}
-        >
-          <div className="whitespace-nowrap rounded-md border border-border bg-surface px-2 py-1 text-xs font-medium text-text-main shadow-elevated">
-            {hoveredItem.label}
-          </div>
-        </div>
-      )}
-
-      <ConfirmModal
-        isOpen={showRestartModal}
-        onClose={() => setShowRestartModal(false)}
-        onConfirm={handleRestart}
-        title={t("restart")}
-        message={t("restartConfirm")}
-        confirmText={t("restart")}
-        cancelText={tc("cancel")}
-        variant="warning"
-        loading={isRestarting}
-      />
-
-      {isDisconnected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm">
-          <div className="text-center p-8">
-            <div className="mx-auto mb-4 flex size-14 items-center justify-center rounded-full bg-error/15 text-error">
-              <span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-                power_off
-              </span>
-            </div>
-            <h2 className="text-xl font-semibold text-white mb-2">{t("serverDisconnected")}</h2>
-            <p className="mb-6 text-sm text-zinc-400">{t("serverDisconnectedMsg")}</p>
-            <Button variant="secondary" onClick={() => globalThis.location.reload()}>
-              {t("reloadPage")}
-            </Button>
-          </div>
-        </div>
-      )}
     </>
   );
 }

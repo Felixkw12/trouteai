@@ -1,7 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Button, Card, Collapsible, Input, Select, Toggle } from "@/shared/components";
+import { Button, Collapsible, Input, Select, Toggle } from "@/shared/components";
+import {
+  Rows,
+  GroupHead,
+  SwitchRow,
+  FieldBlock,
+  Fold,
+} from "@/shared/components/easy";
+import { cn } from "@/shared/utils/cn";
 import ModelSelectField from "@/shared/components/ModelSelectField";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
@@ -654,6 +662,65 @@ function validateProviderTransformsConfig(value: unknown): string | null {
   return null;
 }
 
+type Choice = { value: string; label: string; desc?: string };
+
+/** One choice out of a few: a full-width press row per option, the chosen one marked. */
+function ChoiceList({
+  choices,
+  value,
+  onPick,
+  disabled,
+  ariaLabel,
+}: {
+  choices: Choice[];
+  value: string | undefined;
+  onPick: (value: string) => void;
+  disabled?: boolean;
+  ariaLabel: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={ariaLabel} className="flex flex-col gap-2">
+      {choices.map((option) => {
+        const on = value === option.value;
+        return (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            onClick={() => onPick(option.value)}
+            disabled={disabled}
+            className={cn(
+              "flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control border px-3 py-2 text-start transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+              on
+                ? "border-primary bg-primary/5 text-text-main"
+                : "border-border bg-surface hover:bg-surface-2"
+            )}
+          >
+            <span
+              className={cn(
+                "material-symbols-outlined mt-px text-[18px]",
+                on ? "text-primary-text" : "text-text-muted"
+              )}
+              aria-hidden="true"
+            >
+              {on ? "check_circle" : "radio_button_unchecked"}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-[550]">{option.label}</span>
+              {option.desc && (
+                <span className="block text-[12.5px] leading-snug text-text-muted">
+                  {option.desc}
+                </span>
+              )}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function RoutingTab() {
   const [settings, setSettings] = useState<any>({
     alwaysPreserveClientCache: "auto",
@@ -895,151 +962,267 @@ export default function RoutingTab() {
     updateSetting({ cliCompatProviders: Array.from(nextProviders) });
   };
 
+  const autoVariants: Choice[] = [
+    {
+      value: "lkgp",
+      label: t("routingDefaultAutoVariantLKGP"),
+      desc: t("routingDefaultAutoVariantLKGPDesc"),
+    },
+    {
+      value: "coding",
+      label: t("routingDefaultAutoVariantCoding"),
+      desc: t("routingDefaultAutoVariantCodingDesc"),
+    },
+    {
+      value: "fast",
+      label: t("routingDefaultAutoVariantFast"),
+      desc: t("routingDefaultAutoVariantFastDesc"),
+    },
+    {
+      value: "cheap",
+      label: t("routingDefaultAutoVariantCheap"),
+      desc: t("routingDefaultAutoVariantCheapDesc"),
+    },
+    {
+      value: "offline",
+      label: t("routingDefaultAutoVariantOffline"),
+      desc: t("routingDefaultAutoVariantOfflineDesc"),
+    },
+    {
+      value: "smart",
+      label: t("routingDefaultAutoVariantSmart"),
+      desc: t("routingDefaultAutoVariantSmartDesc"),
+    },
+  ];
+  const cacheChoices: Choice[] = [
+    {
+      value: "auto",
+      label: tCommon("auto") + " (" + tCommon("recommended") + ")",
+      desc: t("routingClientCacheControlAutoDesc"),
+    },
+    {
+      value: "always",
+      label: t("routingClientCacheControlAlwaysLabel"),
+      desc: t("routingClientCacheControlAlwaysDesc"),
+    },
+    {
+      value: "never",
+      label: t("routingClientCacheControlNeverLabel"),
+      desc: t("routingClientCacheControlNeverDesc"),
+    },
+  ];
+  const signatureChoices: Choice[] = [
+    {
+      value: "enabled",
+      label: t("routingAntigravitySignatureEnabledLabel"),
+      desc: t("routingAntigravitySignatureEnabledDesc"),
+    },
+    {
+      value: "bypass",
+      label: t("routingAntigravitySignatureBypassLabel"),
+      desc: t("routingAntigravitySignatureBypassDesc"),
+    },
+    {
+      value: "bypass-strict",
+      label: t("routingAntigravitySignatureBypassStrictLabel"),
+      desc: t("routingAntigravitySignatureBypassStrictDesc"),
+    },
+  ];
+  const providerEntries = Object.entries(systemTransforms.providers);
+  const iconBtn =
+    "easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text-main disabled:cursor-not-allowed disabled:opacity-50";
+
+  const clearLkgpCache = async () => {
+    setLkgpCacheLoading(true);
+    setLkgpCacheStatus({ type: "", message: "" });
+    try {
+      const res = await fetch("/api/settings/lkgp-cache", { method: "DELETE" });
+      const data = await res.json();
+      if (res.ok) {
+        setLkgpCacheStatus({
+          type: "success",
+          message: t("lkgpCacheCleared") || "LKGP cache cleared successfully",
+        });
+      } else {
+        setLkgpCacheStatus({
+          type: "error",
+          message: data.error || t("lkgpCacheClearFailed") || "Failed to clear LKGP cache",
+        });
+      }
+    } catch {
+      setLkgpCacheStatus({
+        type: "error",
+        message: t("errorOccurred") || "An error occurred",
+      });
+    } finally {
+      setLkgpCacheLoading(false);
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-6">
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                auto_awesome
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-text-main">
-                {t("routingZeroConfigTitle")}
-              </h3>
-              <p className="text-sm text-text-muted mt-1">{t("routingZeroConfigDesc")}</p>
-            </div>
-          </div>
-          <div className="pt-1">
-            <Toggle
-              checked={settings.autoRoutingEnabled !== false}
-              onChange={(checked) => updateSetting({ autoRoutingEnabled: checked })}
+    <div className="flex flex-col">
+      <section>
+        <GroupHead title={t("routingGroupAuto")} />
+        <Rows>
+          <SwitchRow
+            title={t("routingZeroConfigTitle")}
+            sub={t("routingZeroConfigDesc")}
+            checked={settings.autoRoutingEnabled !== false}
+            onChange={(checked) => updateSetting({ autoRoutingEnabled: checked })}
+            disabled={loading}
+          />
+          <FieldBlock title={t("routingDefaultAutoVariant")}>
+            <ChoiceList
+              choices={autoVariants}
+              value={settings.autoRoutingDefaultVariant}
+              onPick={(value) => updateSetting({ autoRoutingDefaultVariant: value })}
               disabled={loading}
-              ariaLabel={t("routingZeroConfigTitle")}
+              ariaLabel={t("routingDefaultAutoVariant")}
             />
-          </div>
-        </div>
-        <div className="mt-4 pt-4 border-t border-border/30">
-          <label className="block text-sm font-medium mb-2">{t("routingDefaultAutoVariant")}</label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            {[
-              {
-                value: "lkgp",
-                label: t("routingDefaultAutoVariantLKGP"),
-                desc: t("routingDefaultAutoVariantLKGPDesc"),
-              },
-              {
-                value: "coding",
-                label: t("routingDefaultAutoVariantCoding"),
-                desc: t("routingDefaultAutoVariantCodingDesc"),
-              },
-              {
-                value: "fast",
-                label: t("routingDefaultAutoVariantFast"),
-                desc: t("routingDefaultAutoVariantFastDesc"),
-              },
-              {
-                value: "cheap",
-                label: t("routingDefaultAutoVariantCheap"),
-                desc: t("routingDefaultAutoVariantCheapDesc"),
-              },
-              {
-                value: "offline",
-                label: t("routingDefaultAutoVariantOffline"),
-                desc: t("routingDefaultAutoVariantOfflineDesc"),
-              },
-              {
-                value: "smart",
-                label: t("routingDefaultAutoVariantSmart"),
-                desc: t("routingDefaultAutoVariantSmartDesc"),
-              },
-            ].map((option) => (
-              <button
-                key={option.value}
-                onClick={() => updateSetting({ autoRoutingDefaultVariant: option.value })}
-                disabled={loading}
-                className={`p-2 rounded-lg border text-left transition-all ${
-                  settings.autoRoutingDefaultVariant === option.value
-                    ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                    : "border-border/50 hover:border-border hover:bg-surface/30"
-                }`}
+          </FieldBlock>
+        </Rows>
+      </section>
+
+      <section>
+        <GroupHead title={t("routingGroupPicking")} />
+        <Rows>
+          <SwitchRow
+            title={t("lkgpToggleTitle") || "Last Known Good Provider (LKGP)"}
+            sub={
+              t("lkgpToggleDesc") ||
+              "When enabled, the router remembers which provider last served a successful response and tries it first on subsequent requests."
+            }
+            checked={settings.lkgpEnabled !== false}
+            onChange={(checked) => updateSetting({ lkgpEnabled: checked })}
+            disabled={loading}
+          />
+          <div data-easy="row" className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <Button
+              variant="outline"
+              icon="delete_sweep"
+              loading={lkgpCacheLoading}
+              onClick={clearLkgpCache}
+            >
+              {t("clearLkgpCache") || "Clear LKGP Cache"}
+            </Button>
+            {lkgpCacheStatus.message && (
+              <span
+                role="status"
+                className={`min-w-0 text-[12.5px] ${lkgpCacheStatus.type === "success" ? "text-success" : "text-error"}`}
               >
-                <div className="flex items-center gap-1">
-                  <span
-                    className={`material-symbols-outlined text-[14px] ${
-                      settings.autoRoutingDefaultVariant === option.value
-                        ? "text-primary-text"
-                        : "text-text-muted"
-                    }`}
-                  >
-                    {settings.autoRoutingDefaultVariant === option.value
-                      ? "check_circle"
-                      : "radio_button_unchecked"}
-                  </span>
-                  <span
-                    className={`text-xs font-medium ${settings.autoRoutingDefaultVariant === option.value ? "text-primary-text" : ""}`}
-                  >
-                    {option.label}
-                  </span>
-                </div>
-              </button>
-            ))}
+                {lkgpCacheStatus.message}
+              </span>
+            )}
           </div>
-        </div>
-      </Card>
+          <SwitchRow
+            title={t("adaptiveVolumeRouting") || "Adaptive Volume Routing"}
+            sub={
+              t("adaptiveVolumeRoutingDesc") ||
+              "Automatically adjusts traffic volume between providers based on real-time latency and error rates."
+            }
+            checked={!!settings.adaptiveVolumeRouting}
+            onChange={(checked) => updateSetting({ adaptiveVolumeRouting: checked })}
+            disabled={loading}
+          />
+        </Rows>
+      </section>
 
-      <Card>
-        <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              tune
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">{t("systemTransforms")}</h3>
-            <p className="text-sm text-text-muted mt-1">{t("systemTransformsDesc")}</p>
-          </div>
-        </div>
-
-        {/* Add provider — moved to TOP per UX brief. */}
-        <div className="mb-4 flex items-end gap-2 rounded-lg border border-dashed border-border/40 bg-surface/30 p-3">
-          <Select
-            label={t("systemTransformsAddProvider")}
-            value={newProviderId}
-            disabled={loading || availableProvidersToAdd.length === 0}
-            onChange={(e) => setNewProviderId(e.target.value)}
-            className="flex-1"
+      <section>
+        <GroupHead title={t("routingGroupAnswers")} />
+        <Rows>
+          <FieldBlock
+            title={t("webSearchRouteTitle") || "Web search routing"}
+            sub={
+              t("webSearchRouteDesc") ||
+              "When a request includes a native web_search tool, route the whole request to this model instead of the default — useful for providers that don't implement Anthropic's web_search server tool. Leave blank to disable."
+            }
           >
-            <option value="">
-              {availableProvidersToAdd.length === 0
-                ? t("systemTransformsAddProviderAllConfigured")
-                : t("systemTransformsAddProviderPlaceholder")}
-            </option>
-            {availableProvidersToAdd.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.id})
-              </option>
-            ))}
-          </Select>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon="add"
-            disabled={loading || !newProviderId || !!systemTransforms.providers[newProviderId]}
-            onClick={addProvider}
+            <ModelSelectField
+              value={String(settings.webSearchRouteModel ?? "")}
+              onChange={(v) => updateSetting({ webSearchRouteModel: v })}
+              placeholder={t("webSearchRoutePlaceholder") || "Search or select a model…"}
+              disabled={loading}
+              ariaLabel={t("webSearchRouteTitle") || "Web search routing model"}
+            />
+          </FieldBlock>
+          <SwitchRow
+            title={t("echoRequestedModelTitle") || "Echo requested model name in responses"}
+            sub={
+              t("echoRequestedModelDesc") ||
+              "When enabled, the response model field echoes the alias or combo name the client requested instead of the upstream model name."
+            }
+            checked={settings.echoRequestedModelName === true}
+            onChange={(checked) => updateSetting({ echoRequestedModelName: checked })}
+            disabled={loading}
+          />
+          <FieldBlock
+            title={t("routingClientCacheControlTitle")}
+            sub={t("routingClientCacheControlDesc")}
           >
-            {t("systemTransformsAddProvider")}
-          </Button>
-        </div>
+            <ChoiceList
+              choices={cacheChoices}
+              value={settings.alwaysPreserveClientCache}
+              onPick={(value) => updateSetting({ alwaysPreserveClientCache: value })}
+              disabled={loading}
+              ariaLabel={t("routingClientCacheControlTitle")}
+            />
+          </FieldBlock>
+          <FieldBlock
+            title={t("routingAntigravitySignatureTitle")}
+            sub={t("routingAntigravitySignatureDesc")}
+          >
+            <ChoiceList
+              choices={signatureChoices}
+              value={settings.antigravitySignatureCacheMode}
+              onPick={(value) => updateSetting({ antigravitySignatureCacheMode: value })}
+              disabled={loading}
+              ariaLabel={t("routingAntigravitySignatureTitle")}
+            />
+          </FieldBlock>
+        </Rows>
+      </section>
 
-        {Object.keys(systemTransforms.providers).length === 0 && (
-          <p className="text-sm text-text-muted py-2">{t("systemTransformsNoProviders")}</p>
-        )}
-
-        <div className="flex flex-col gap-3">
-          {Object.entries(systemTransforms.providers).map(([providerId, providerCfg]) => {
+      <GroupHead title={t("routingGroupDev")} />
+      <Fold title={t("systemTransforms")} count={providerEntries.length} flush className="!mt-0">
+        <Rows flat>
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] leading-snug text-text-muted">
+            {t("systemTransformsDesc")}
+          </p>
+          <FieldBlock title={t("systemTransformsAddProvider")}>
+            <div className="flex flex-col gap-2.5 sm:flex-row sm:items-end">
+              <Select
+                value={newProviderId}
+                disabled={loading || availableProvidersToAdd.length === 0}
+                onChange={(e) => setNewProviderId(e.target.value)}
+                className="flex-1"
+              >
+                <option value="">
+                  {availableProvidersToAdd.length === 0
+                    ? t("systemTransformsAddProviderAllConfigured")
+                    : t("systemTransformsAddProviderPlaceholder")}
+                </option>
+                {availableProvidersToAdd.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name} ({p.id})
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="secondary"
+                icon="add"
+                disabled={loading || !newProviderId || !!systemTransforms.providers[newProviderId]}
+                onClick={addProvider}
+              >
+                {t("systemTransformsAddProvider")}
+              </Button>
+            </div>
+          </FieldBlock>
+          {providerEntries.length === 0 && (
+            <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted">
+              {t("systemTransformsNoProviders")}
+            </p>
+          )}
+          {providerEntries.map(([providerId, providerCfg]) => {
             const isBuiltin = BUILTIN_PROVIDERS.has(providerId);
             const display = PROVIDER_TILE_DISPLAY[providerId] ?? {
               name: providerId,
@@ -1060,575 +1243,266 @@ export default function RoutingTab() {
               "drop_paragraph_if_contains";
 
             return (
-              <Collapsible
-                key={providerId}
-                defaultOpen={false}
-                title={
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <code className="text-xs font-mono rounded bg-surface px-1.5 py-0.5">
-                      {providerId}
-                    </code>
-                    <span className="text-sm font-medium">{display.name}</span>
-                  </div>
-                }
-                subtitle={
-                  t("routingOpSummaryCount", { count: opCount }) +
-                  t("routingOpStatusSeparator") +
-                  (enabled ? t("routingOpEnabled") : t("routingOpDisabled"))
-                }
-                trailing={
-                  <>
-                    <Toggle
-                      checked={enabled}
-                      onChange={(checked) => toggleProviderEnabled(providerId, checked)}
-                      disabled={loading}
-                      ariaLabel={
-                        tCommon("enable") + " " + display.name + " " + t("systemTransforms")
-                      }
-                    />
-                    {!isBuiltin && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        icon="delete"
+              <div key={providerId} data-easy="row">
+                <Collapsible
+                  variant="inline"
+                  defaultOpen={false}
+                  className="rounded-none border-0 bg-transparent"
+                  title={
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-medium">{display.name}</span>
+                      <code className="rounded bg-surface-2 px-1.5 py-0.5 font-mono text-xs">
+                        {providerId}
+                      </code>
+                    </span>
+                  }
+                  subtitle={
+                    t("routingOpSummaryCount", { count: opCount }) +
+                    t("routingOpStatusSeparator") +
+                    (enabled ? t("routingOpEnabled") : t("routingOpDisabled"))
+                  }
+                  trailing={
+                    <>
+                      <Toggle
+                        checked={enabled}
+                        onChange={(checked) => toggleProviderEnabled(providerId, checked)}
                         disabled={loading}
-                        aria-label={t("systemTransformsRemoveProvider")}
-                        title={t("systemTransformsRemoveProvider")}
-                        onClick={() => removeProvider(providerId)}
-                      />
-                    )}
-                  </>
-                }
-              >
-                <p className="text-xs text-text-muted mb-3">{display.description}</p>
-                {providerSaveErrors[providerId] && (
-                  <div
-                    role="alert"
-                    className="mb-3 rounded border border-error/40 bg-error/10 p-2 text-xs text-error"
-                  >
-                    <span className="font-medium">{t("routingServerRejectedSave")}</span>{" "}
-                    <span className="break-words font-mono">{providerSaveErrors[providerId]}</span>
-                    <p className="mt-1 text-[11px] text-error">{tCommon("error")}</p>
-                  </div>
-                )}
-
-                {/* Pipeline op list — each op is itself collapsible. */}
-                {opCount > 0 && (
-                  <ol className="flex flex-col gap-2 mb-3">
-                    {(providerCfg.pipeline as any[]).map((op, index) => (
-                      <li key={index}>
-                        <Collapsible
-                          variant="inline"
-                          defaultOpen={false}
-                          title={
-                            <div className="flex items-center gap-2">
-                              <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary-text">
-                                {index + 1}
-                              </span>
-                              <span className="font-mono text-primary-text text-xs">
-                                {t(OP_KIND_LABELS[op?.kind as TransformOpKind] || op?.kind)}
-                              </span>
-                            </div>
-                          }
-                          subtitle={summarizeTransformOp(op, t)}
-                          trailing={
-                            <>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="keyboard_arrow_up"
-                                disabled={loading || index === 0}
-                                aria-label={t("systemTransformsOpMoveUp")}
-                                title={t("systemTransformsOpMoveUp")}
-                                onClick={() => moveOp(providerId, index, -1)}
-                              />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="keyboard_arrow_down"
-                                disabled={loading || index === opCount - 1}
-                                aria-label={t("systemTransformsOpMoveDown")}
-                                title={t("systemTransformsOpMoveDown")}
-                                onClick={() => moveOp(providerId, index, 1)}
-                              />
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                icon="delete"
-                                disabled={loading}
-                                aria-label={t("systemTransformsOpDelete")}
-                                title={t("systemTransformsOpDelete")}
-                                onClick={() => deleteOp(providerId, index)}
-                              />
-                            </>
-                          }
-                        >
-                          <OpEditor
-                            op={op}
-                            disabled={loading}
-                            onChange={(next) => updateOp(providerId, index, next)}
-                          />
-                        </Collapsible>
-                      </li>
-                    ))}
-                  </ol>
-                )}
-
-                {/* Add op row */}
-                <div className="flex items-end gap-2 mb-3">
-                  <Select
-                    label={t("routingAddTransformOp")}
-                    className="flex-1"
-                    value={selectedKind}
-                    onChange={(e) =>
-                      setAddOpKind((prev) => ({
-                        ...prev,
-                        [providerId]: e.target.value as TransformOpKind,
-                      }))
-                    }
-                    disabled={loading}
-                    options={(Object.keys(OP_KIND_LABELS) as TransformOpKind[]).map((kind) => ({
-                      value: kind,
-                      label: t(OP_KIND_LABELS[kind]),
-                    }))}
-                  />
-                  <Button
-                    onClick={() => addOp(providerId)}
-                    disabled={loading}
-                    variant="secondary"
-                    size="sm"
-                    icon="add"
-                  >
-                    {tCommon("add")}
-                  </Button>
-                </div>
-
-                {/* JSON import section (collapsible) */}
-                <div className="border-t border-border/20 pt-2 mt-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setShowJsonEditor((prev) => ({ ...prev, [providerId]: !isJsonOpen }))
-                    }
-                    className="text-[11px] text-primary-text hover:underline"
-                  >
-                    {isJsonOpen
-                      ? "▾ " + tCommon("hide") + " JSON editor"
-                      : "▸ Import / export JSON"}
-                  </button>
-                  {isJsonOpen && (
-                    <div className="mt-2">
-                      <label className="text-[11px] font-medium text-text-muted block mb-1">
-                        JSON ({tCommon("edit")} &amp; Apply, or paste to import)
-                      </label>
-                      <textarea
-                        value={draft}
-                        onChange={(e) =>
-                          setJsonDrafts((prev) => ({ ...prev, [providerId]: e.target.value }))
+                        ariaLabel={
+                          tCommon("enable") + " " + display.name + " " + t("systemTransforms")
                         }
-                        rows={Math.min(40, Math.max(6, draft.split("\n").length))}
-                        disabled={loading}
-                        spellCheck={false}
-                        className="w-full rounded border border-border/50 bg-background/40 p-2 font-mono text-[11px] text-text resize-y"
                       />
-                      {errorMsg && (
-                        <p className="mt-1 text-xs text-error break-words">⚠ {errorMsg}</p>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2 mt-2">
-                        <Button
-                          onClick={() => applyProviderJson(providerId)}
+                      {!isBuiltin && (
+                        <button
+                          type="button"
                           disabled={loading}
-                          variant="secondary"
-                          size="sm"
-                          icon="check"
+                          aria-label={t("systemTransformsRemoveProvider")}
+                          title={t("systemTransformsRemoveProvider")}
+                          onClick={() => removeProvider(providerId)}
+                          className={`${iconBtn} hover:!text-error`}
                         >
-                          Apply JSON
-                        </Button>
-                        {hasDefault && (
-                          <Button
-                            onClick={() => resetProviderTransforms(providerId)}
-                            disabled={loading}
-                            variant="ghost"
-                            size="sm"
-                            icon="restart_alt"
+                          <span
+                            className="material-symbols-outlined text-[18px]"
+                            aria-hidden="true"
                           >
-                            {tCommon("reset")}
-                          </Button>
-                        )}
-                      </div>
+                            delete
+                          </span>
+                        </button>
+                      )}
+                    </>
+                  }
+                >
+                  <p className="mb-3 text-[12.5px] text-text-muted">{display.description}</p>
+                  {providerSaveErrors[providerId] && (
+                    <div
+                      role="alert"
+                      className="mb-3 rounded-control border border-error/40 bg-error/10 p-2.5 text-[12.5px] text-error"
+                    >
+                      <span className="font-medium">{t("routingServerRejectedSave")}</span>{" "}
+                      <span className="break-words font-mono">
+                        {providerSaveErrors[providerId]}
+                      </span>
+                      <p className="mt-1 text-[11px] text-error">{tCommon("error")}</p>
                     </div>
                   )}
-                </div>
-              </Collapsible>
+
+                  {opCount > 0 && (
+                    <ol className="mb-3 flex flex-col gap-2">
+                      {(providerCfg.pipeline as any[]).map((op, index) => (
+                        <li key={index}>
+                          <Collapsible
+                            variant="inline"
+                            defaultOpen={false}
+                            title={
+                              <span className="flex items-center gap-2">
+                                <span className="flex size-5 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary-text">
+                                  {index + 1}
+                                </span>
+                                <span className="font-mono text-xs text-primary-text">
+                                  {t(OP_KIND_LABELS[op?.kind as TransformOpKind] || op?.kind)}
+                                </span>
+                              </span>
+                            }
+                            subtitle={summarizeTransformOp(op, t)}
+                            trailing={
+                              <>
+                                <button
+                                  type="button"
+                                  className={iconBtn}
+                                  disabled={loading || index === 0}
+                                  aria-label={t("systemTransformsOpMoveUp")}
+                                  title={t("systemTransformsOpMoveUp")}
+                                  onClick={() => moveOp(providerId, index, -1)}
+                                >
+                                  <span
+                                    className="material-symbols-outlined text-[18px]"
+                                    aria-hidden="true"
+                                  >
+                                    keyboard_arrow_up
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={iconBtn}
+                                  disabled={loading || index === opCount - 1}
+                                  aria-label={t("systemTransformsOpMoveDown")}
+                                  title={t("systemTransformsOpMoveDown")}
+                                  onClick={() => moveOp(providerId, index, 1)}
+                                >
+                                  <span
+                                    className="material-symbols-outlined text-[18px]"
+                                    aria-hidden="true"
+                                  >
+                                    keyboard_arrow_down
+                                  </span>
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`${iconBtn} hover:!text-error`}
+                                  disabled={loading}
+                                  aria-label={t("systemTransformsOpDelete")}
+                                  title={t("systemTransformsOpDelete")}
+                                  onClick={() => deleteOp(providerId, index)}
+                                >
+                                  <span
+                                    className="material-symbols-outlined text-[18px]"
+                                    aria-hidden="true"
+                                  >
+                                    delete
+                                  </span>
+                                </button>
+                              </>
+                            }
+                          >
+                            <OpEditor
+                              op={op}
+                              disabled={loading}
+                              onChange={(next) => updateOp(providerId, index, next)}
+                            />
+                          </Collapsible>
+                        </li>
+                      ))}
+                    </ol>
+                  )}
+
+                  <div className="mb-3 flex flex-col gap-2.5 sm:flex-row sm:items-end">
+                    <Select
+                      label={t("routingAddTransformOp")}
+                      className="flex-1"
+                      value={selectedKind}
+                      onChange={(e) =>
+                        setAddOpKind((prev) => ({
+                          ...prev,
+                          [providerId]: e.target.value as TransformOpKind,
+                        }))
+                      }
+                      disabled={loading}
+                      options={(Object.keys(OP_KIND_LABELS) as TransformOpKind[]).map((kind) => ({
+                        value: kind,
+                        label: t(OP_KIND_LABELS[kind]),
+                      }))}
+                    />
+                    <Button
+                      onClick={() => addOp(providerId)}
+                      disabled={loading}
+                      variant="secondary"
+                      icon="add"
+                    >
+                      {tCommon("add")}
+                    </Button>
+                  </div>
+
+                  <div className="border-t border-border pt-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setShowJsonEditor((prev) => ({ ...prev, [providerId]: !isJsonOpen }))
+                      }
+                      className="min-h-11 text-[12.5px] text-primary-text hover:underline"
+                    >
+                      {isJsonOpen
+                        ? "▾ " + tCommon("hide") + " JSON editor"
+                        : "▸ Import / export JSON"}
+                    </button>
+                    {isJsonOpen && (
+                      <div className="mt-1">
+                        <label className="mb-1 block text-[12.5px] font-medium text-text-muted">
+                          JSON ({tCommon("edit")} &amp; Apply, or paste to import)
+                        </label>
+                        <textarea
+                          value={draft}
+                          onChange={(e) =>
+                            setJsonDrafts((prev) => ({ ...prev, [providerId]: e.target.value }))
+                          }
+                          rows={Math.min(40, Math.max(6, draft.split("\n").length))}
+                          disabled={loading}
+                          spellCheck={false}
+                          className="w-full resize-y rounded-control border border-border bg-surface p-2 font-mono text-[11px] text-text-main"
+                        />
+                        {errorMsg && (
+                          <p className="mt-1 break-words text-[12.5px] text-error">⚠ {errorMsg}</p>
+                        )}
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <Button
+                            onClick={() => applyProviderJson(providerId)}
+                            disabled={loading}
+                            variant="secondary"
+                            icon="check"
+                          >
+                            Apply JSON
+                          </Button>
+                          {hasDefault && (
+                            <Button
+                              onClick={() => resetProviderTransforms(providerId)}
+                              disabled={loading}
+                              variant="ghost"
+                              icon="restart_alt"
+                            >
+                              {tCommon("reset")}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </Collapsible>
+              </div>
             );
           })}
-        </div>
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] leading-snug text-text-muted">
+            All transform ops are idempotent on re-run. Changes take effect immediately on the next
+            request.
+          </p>
+        </Rows>
+      </Fold>
 
-        <p className="mt-3 text-[11px] text-text-muted">
-          All transform ops are idempotent on re-run. Changes take effect immediately on the next
-          request.
-        </p>
-      </Card>
-
-      <Card>
-        <div className="flex items-start gap-3 mb-4">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              security
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">{t("cliFingerprint")}</h3>
-            <p className="text-sm text-text-muted mt-1">{t("cliFingerprintDesc")}</p>
-          </div>
-        </div>
-
-        <div className="mb-5">
-          <h4 className="text-sm font-semibold mb-2">{t("routingHeaderFingerprintTitle")}</h4>
-          <p className="text-xs text-text-muted mb-2">
+      <Fold
+        title={t("cliFingerprint")}
+        count={cliCompatProviderSet.size}
+        flush
+        className="!mt-3"
+      >
+        <Rows flat>
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] leading-snug text-text-muted">
+            {t("cliFingerprintDesc")}{" "}
             {t("cliFingerprintEnabled", { count: cliCompatProviderSet.size })}
           </p>
-          <div className="grid gap-3 md:grid-cols-2">
-            {CLI_COMPAT_TOGGLE_IDS.map((providerId) => {
-              const normalizedProviderId = normalizeCliCompatProviderId(providerId);
-              const providerDisplay = CLI_COMPAT_PROVIDER_DISPLAY[providerId];
-              const checked = cliCompatProviderSet.has(normalizedProviderId);
-              const label = providerDisplay?.name || providerId;
-              const description = providerDisplay?.description || providerId;
-              const titleText = checked
-                ? t("disableFingerprintTitle", { provider: label })
-                : t("enableFingerprintTitle", { provider: label });
-
-              return (
-                <button
-                  key={providerId}
-                  type="button"
-                  onClick={() => toggleCliCompatProvider(providerId, !checked)}
-                  disabled={loading}
-                  aria-pressed={checked}
-                  title={titleText}
-                  className={`flex items-start gap-3 rounded-lg border p-3 text-left transition-all ${
-                    checked
-                      ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                      : "border-border/50 hover:border-border hover:bg-surface/30"
-                  } ${loading ? "cursor-not-allowed opacity-60" : ""}`}
-                >
-                  <span
-                    className={`material-symbols-outlined mt-0.5 text-[18px] ${checked ? "text-primary-text" : "text-text-muted"}`}
-                    aria-hidden="true"
-                  >
-                    {checked ? "check_circle" : "radio_button_unchecked"}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span
-                      className={`block text-sm font-medium ${checked ? "text-primary-text" : ""}`}
-                    >
-                      {label}
-                    </span>
-                    <span className="mt-1 block text-xs text-text-muted">{description}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              cached
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">
-              {t("routingClientCacheControlTitle")}
-            </h3>
-            <p className="text-sm text-text-muted">{t("routingClientCacheControlDesc")}</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {[
-            {
-              value: "auto",
-              label: tCommon("auto") + " (" + tCommon("recommended") + ")",
-              desc: t("routingClientCacheControlAutoDesc"),
-            },
-            {
-              value: "always",
-              label: t("routingClientCacheControlAlwaysLabel"),
-              desc: t("routingClientCacheControlAlwaysDesc"),
-            },
-            {
-              value: "never",
-              label: t("routingClientCacheControlNeverLabel"),
-              desc: t("routingClientCacheControlNeverDesc"),
-            },
-          ].map((option) => (
-            <button
-              key={option.value}
-              onClick={() => updateSetting({ alwaysPreserveClientCache: option.value })}
-              disabled={loading}
-              className={`w-full flex flex-col items-start gap-1 p-3 rounded-lg border text-left transition-all ${
-                settings.alwaysPreserveClientCache === option.value
-                  ? "border-success/50 bg-success/5 ring-1 ring-success/20"
-                  : "border-border/50 hover:border-border hover:bg-surface/30"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className={`material-symbols-outlined text-[16px] ${
-                    settings.alwaysPreserveClientCache === option.value
-                      ? "text-success"
-                      : "text-text-muted"
-                  }`}
-                >
-                  {settings.alwaysPreserveClientCache === option.value
-                    ? "check_circle"
-                    : "radio_button_unchecked"}
-                </span>
-                <span
-                  className={`text-sm font-medium ${settings.alwaysPreserveClientCache === option.value ? "text-success" : ""}`}
-                >
-                  {option.label}
-                </span>
-              </div>
-              <p className="text-xs text-text-muted ml-7">{option.desc}</p>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-center gap-3 mb-4">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              fingerprint
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">
-              {t("routingAntigravitySignatureTitle")}
-            </h3>
-            <p className="text-sm text-text-muted">{t("routingAntigravitySignatureDesc")}</p>
-          </div>
-        </div>
-
-        <div className="space-y-3">
-          {[
-            {
-              value: "enabled",
-              label: t("routingAntigravitySignatureEnabledLabel"),
-              desc: t("routingAntigravitySignatureEnabledDesc"),
-            },
-            {
-              value: "bypass",
-              label: t("routingAntigravitySignatureBypassLabel"),
-              desc: t("routingAntigravitySignatureBypassDesc"),
-            },
-            {
-              value: "bypass-strict",
-              label: t("routingAntigravitySignatureBypassStrictLabel"),
-              desc: t("routingAntigravitySignatureBypassStrictDesc"),
-            },
-          ].map((option) => (
-            <button
-              key={option.value}
-              onClick={() => updateSetting({ antigravitySignatureCacheMode: option.value })}
-              disabled={loading}
-              className={`w-full flex flex-col items-start gap-1 p-3 rounded-lg border text-left transition-all ${
-                settings.antigravitySignatureCacheMode === option.value
-                  ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
-                  : "border-border/50 hover:border-border hover:bg-surface/30"
-              }`}
-            >
-              <div className="flex items-center gap-2">
-                <span
-                  className={`material-symbols-outlined text-[16px] ${
-                    settings.antigravitySignatureCacheMode === option.value
-                      ? "text-primary-text"
-                      : "text-text-muted"
-                  }`}
-                >
-                  {settings.antigravitySignatureCacheMode === option.value
-                    ? "check_circle"
-                    : "radio_button_unchecked"}
-                </span>
-                <span
-                  className={`text-sm font-medium ${settings.antigravitySignatureCacheMode === option.value ? "text-primary-text" : ""}`}
-                >
-                  {option.label}
-                </span>
-              </div>
-              <p className="text-xs text-text-muted ml-7">{option.desc}</p>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                badge
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-text-main">
-                {t("echoRequestedModelTitle") || "Echo requested model name in responses"}
-              </h3>
-              <p className="text-sm text-text-muted mt-1">
-                {t("echoRequestedModelDesc") ||
-                  "When enabled, the response model field echoes the alias or combo name the client requested instead of the upstream model name."}
-              </p>
-            </div>
-          </div>
-          <div className="pt-1">
-            <Toggle
-              checked={settings.echoRequestedModelName === true}
-              onChange={(checked) => updateSetting({ echoRequestedModelName: checked })}
-              disabled={loading}
-              ariaLabel={t("echoRequestedModelTitle")}
-            />
-          </div>
-        </div>
-      </Card>
-
-      {/* Layer 2 — Web-Search Routing (CCR-style Router.webSearch) */}
-      <Card>
-        <div className="flex gap-3">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              travel_explore
-            </span>
-          </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-semibold text-text-main">
-              {t("webSearchRouteTitle") || "Web search routing"}
-            </h3>
-            <p className="text-sm text-text-muted mt-1">
-              {t("webSearchRouteDesc") ||
-                "When a request includes a native web_search tool, route the whole request to this model instead of the default — useful for providers that don't implement Anthropic's web_search server tool. Leave blank to disable."}
-            </p>
-            <div className="mt-3">
-              <ModelSelectField
-                value={String(settings.webSearchRouteModel ?? "")}
-                onChange={(v) => updateSetting({ webSearchRouteModel: v })}
-                placeholder={t("webSearchRoutePlaceholder") || "Search or select a model…"}
+          {CLI_COMPAT_TOGGLE_IDS.map((providerId) => {
+            const normalizedProviderId = normalizeCliCompatProviderId(providerId);
+            const providerDisplay = CLI_COMPAT_PROVIDER_DISPLAY[providerId];
+            const checked = cliCompatProviderSet.has(normalizedProviderId);
+            return (
+              <SwitchRow
+                key={providerId}
+                title={providerDisplay?.name || providerId}
+                sub={providerDisplay?.description || providerId}
+                checked={checked}
                 disabled={loading}
-                ariaLabel={t("webSearchRouteTitle") || "Web search routing model"}
+                onChange={(c) => toggleCliCompatProvider(providerId, c)}
               />
-            </div>
-          </div>
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                verified
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-text-main">
-                {t("lkgpToggleTitle") || "Last Known Good Provider (LKGP)"}
-              </h3>
-              <p className="text-sm text-text-muted mt-1">
-                {t("lkgpToggleDesc") ||
-                  "When enabled, the router remembers which provider last served a successful response and tries it first on subsequent requests."}
-              </p>
-            </div>
-          </div>
-          <div className="pt-1">
-            <Toggle
-              checked={settings.lkgpEnabled !== false}
-              onChange={(checked) => updateSetting({ lkgpEnabled: checked })}
-              disabled={loading}
-              ariaLabel={t("lkgpToggleTitle")}
-            />
-          </div>
-        </div>
-        <div className="mt-3 pt-3 border-t border-border/30 flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            loading={lkgpCacheLoading}
-            onClick={async () => {
-              setLkgpCacheLoading(true);
-              setLkgpCacheStatus({ type: "", message: "" });
-              try {
-                const res = await fetch("/api/settings/lkgp-cache", { method: "DELETE" });
-                const data = await res.json();
-                if (res.ok) {
-                  setLkgpCacheStatus({
-                    type: "success",
-                    message: t("lkgpCacheCleared") || "LKGP cache cleared successfully",
-                  });
-                } else {
-                  setLkgpCacheStatus({
-                    type: "error",
-                    message:
-                      data.error || t("lkgpCacheClearFailed") || "Failed to clear LKGP cache",
-                  });
-                }
-              } catch {
-                setLkgpCacheStatus({
-                  type: "error",
-                  message: t("errorOccurred") || "An error occurred",
-                });
-              } finally {
-                setLkgpCacheLoading(false);
-              }
-            }}
-          >
-            <span className="material-symbols-outlined text-[14px] mr-1" aria-hidden="true">
-              delete_sweep
-            </span>
-            {t("clearLkgpCache") || "Clear LKGP Cache"}
-          </Button>
-          {lkgpCacheStatus.message && (
-            <span
-              className={`text-xs ${lkgpCacheStatus.type === "success" ? "text-success" : "text-error"}`}
-            >
-              {lkgpCacheStatus.message}
-            </span>
-          )}
-        </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex gap-3">
-            <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted h-fit">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                network_ping
-              </span>
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-text-main">
-                {t("adaptiveVolumeRouting") || "Adaptive Volume Routing"}
-              </h3>
-              <p className="text-sm text-text-muted mt-1">
-                {t("adaptiveVolumeRoutingDesc") ||
-                  "Automatically adjusts traffic volume between providers based on real-time latency and error rates."}
-              </p>
-            </div>
-          </div>
-          <div className="pt-1">
-            <Toggle
-              checked={!!settings.adaptiveVolumeRouting}
-              onChange={(checked) => updateSetting({ adaptiveVolumeRouting: checked })}
-              disabled={loading}
-              ariaLabel={t("adaptiveVolumeRouting")}
-            />
-          </div>
-        </div>
-      </Card>
+            );
+          })}
+        </Rows>
+      </Fold>
     </div>
   );
 }

@@ -155,16 +155,17 @@ export function geminiToClaudeResponse(chunk, state) {
       typeof usageMeta.candidatesTokenCount === "number" ? usageMeta.candidatesTokenCount : 0;
     const thoughtsTokens =
       typeof usageMeta.thoughtsTokenCount === "number" ? usageMeta.thoughtsTokenCount : 0;
+    // Gemini names the cached part only when some of the prompt was cached: when the field is
+    // left out nothing is known, so the Claude-form usage says null rather than 0.
     const cachedTokens =
-      typeof usageMeta.cachedContentTokenCount === "number" ? usageMeta.cachedContentTokenCount : 0;
+      typeof usageMeta.cachedContentTokenCount === "number" ? usageMeta.cachedContentTokenCount : null;
 
     state.usage = {
       input_tokens: inputTokens,
       output_tokens: candidatesTokens + thoughtsTokens,
+      cache_creation_input_tokens: null,
+      cache_read_input_tokens: cachedTokens,
     };
-    if (cachedTokens > 0) {
-      state.usage.cache_read_input_tokens = cachedTokens;
-    }
   }
 
   // ── Finish reason → close open blocks + message_delta + message_stop ──

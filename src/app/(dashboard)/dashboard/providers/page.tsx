@@ -839,6 +839,10 @@ export default function ProvidersPage() {
         entries={dashboardProviderEntriesAll}
         showLimits={anyAccountReportsLimits(connections)}
         onAdd={() => router.push("/dashboard/providers/new")}
+        onTestAll={() => handleBatchTest("all")}
+        onImport={() => setShowImportFromFileModal(true)}
+        testing={testingMode === "all"}
+        testBusy={!!testingMode}
       />
 
       {/* The whole catalog, unchanged, one press away. */}
@@ -901,14 +905,12 @@ export default function ProvidersPage() {
         disabledConfigured={connections.length === 0}
         displayMode={effectiveProviderDisplayMode}
         modelSearchQuery={modelSearchQuery}
-        onBatchTest={handleBatchTest}
         onCategoryChange={(category, freeOnly) => {
           setShowFreeOnly(freeOnly);
           setActiveCategory(freeOnly ? null : category);
         }}
         onDisplayModeChange={setProviderDisplayMode}
         onNewProvider={() => router.push("/dashboard/providers/new")}
-        onImportFromFile={() => setShowImportFromFileModal(true)}
         searchQuery={searchQuery}
         setModelSearchQuery={setModelSearchQuery}
         setSearchQuery={setSearchQuery}
@@ -916,7 +918,6 @@ export default function ProvidersPage() {
         summaryStats={summaryStats}
         t={t}
         tc={tc}
-        testingMode={testingMode}
         toolsOpen={toolsOpen}
         onToolsOpenChange={handleToolsOpenChange}
       />

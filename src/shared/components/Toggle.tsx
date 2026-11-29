@@ -37,9 +37,9 @@ export default function Toggle({
       translate: "translate-x-4",
     },
     md: {
-      track: "w-9 h-5",
+      track: "w-[38px] h-[22px]",
       thumb: "size-4",
-      translate: "translate-x-4",
+      translate: "translate-x-[18px]",
     },
     lg: {
       track: "w-11 h-6",
@@ -55,9 +55,9 @@ export default function Toggle({
   };
 
   return (
-    <div
+    <label
       className={cn(
-        "flex items-center gap-3",
+        "flex items-center gap-3 cursor-pointer [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-[54px]",
         disabled && "opacity-50 cursor-not-allowed",
         className
       )}
@@ -74,8 +74,8 @@ export default function Toggle({
           "relative inline-flex shrink-0 cursor-pointer rounded-full",
           "transition-colors duration-200 ease-in-out",
           "border",
-          "focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
-          checked ? "border-primary bg-primary" : "border-border bg-surface-2 dark:bg-white/10",
+          "focus:outline-none",
+          checked ? "border-primary bg-primary" : "border-border-strong bg-bg-alt",
           sizes[size].track,
           disabled && "cursor-not-allowed"
         )}
@@ -83,7 +83,7 @@ export default function Toggle({
         <span
           aria-hidden="true"
           className={cn(
-            "pointer-events-none inline-block rounded-full bg-white shadow-[0_1px_2px_rgba(0,0,0,0.2)]",
+            "pointer-events-none inline-block rounded-full bg-white shadow-[var(--shadow-knob)]",
             "transform transition duration-200 ease-in-out",
             checked ? sizes[size].translate : "translate-x-0.5",
             sizes[size].thumb,
@@ -97,6 +97,6 @@ export default function Toggle({
           {description && <span className="text-xs text-text-muted">{description}</span>}
         </div>
       )}
-    </div>
+    </label>
   );
 }

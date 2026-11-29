@@ -17,7 +17,6 @@ export default function SettingsAiPage() {
   const t = useTranslations("settings");
   return (
     <div className="space-y-6">
-      <p className="text-sm text-text-muted">{t("aiSettingsIntro")}</p>
       <ThinkingBudgetTab />
       <VisionBridgeSettingsTab />
       <SystemPromptTab />

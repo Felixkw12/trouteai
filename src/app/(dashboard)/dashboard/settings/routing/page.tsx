@@ -9,23 +9,22 @@ import FallbackChainsEditor from "../components/FallbackChainsEditor";
 import ModelAliasesUnified from "../components/ModelAliasesUnified";
 import BackgroundDegradationTab from "../components/BackgroundDegradationTab";
 import ReasoningRoutingRules from "@/shared/components/ReasoningRoutingRules";
-import AdvancedSettingsGroup from "../components/AdvancedSettingsGroup";
+import { Fold } from "@/shared/components/easy";
 
 export default function SettingsRoutingPage() {
   const t = useTranslations("settings");
   return (
-    <div className="space-y-6">
-      <p className="text-sm text-text-muted">{t("routingSettingsIntro")}</p>
+    <div className="flex flex-col gap-0">
       <RoutingStrategyCard />
       <ComboDefaultsTab />
       <FallbackChainsEditor />
       <ModelAliasesUnified />
-      <AdvancedSettingsGroup title={t("advanced")}>
-        <ReasoningRoutingRules />
-        <ModelRoutingSection />
+      <Fold title={t("advanced")} count={4} keepMounted>
         <RoutingTab />
+        <ModelRoutingSection />
         <BackgroundDegradationTab />
-      </AdvancedSettingsGroup>
+        <ReasoningRoutingRules />
+      </Fold>
     </div>
   );
 }

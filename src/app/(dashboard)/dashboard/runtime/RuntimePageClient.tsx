@@ -7,6 +7,7 @@ import Card from "@/shared/components/Card";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import ModelCooldownsCard from "./components/ModelCooldownsCard";
 import CostViewCard from "./components/CostViewCard";
+import { Fold, ScrollX } from "@/shared/components/easy";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 
 type KnownBreakerState = "CLOSED" | "OPEN" | "HALF_OPEN" | "DEGRADED";
@@ -523,52 +524,39 @@ export default function RuntimePageClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Header */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-text-main flex items-center gap-2">
-            <span
-              className="material-symbols-outlined text-[20px] text-text-muted"
-              aria-hidden="true"
-            >
-              bolt
-            </span>
-            {t("title")}
-          </h1>
-          <p className="text-sm text-text-muted mt-0.5">{t("description")}</p>
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-[11px] text-text-muted tabular-nums">
-            {lastUpdated ? `↻ ${fmtClock(lastUpdated)}` : "—"}
+      {/* One bar: the time of the last update, Pause and the one Refresh */}
+      <div className="flex items-center justify-end gap-2">
+        <span className="mr-auto text-xs text-text-muted tabular-nums">
+          {lastUpdated ? `↻ ${fmtClock(lastUpdated)}` : "—"}
+        </span>
+        <button
+          type="button"
+          onClick={() => setPaused((p) => !p)}
+          className="inline-flex min-h-[var(--tap)] items-center gap-1.5 rounded-control border border-border-strong bg-surface px-3.5 text-xs font-semibold text-text-main cursor-pointer hover:bg-surface-2"
+        >
+          <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+            {paused ? "play_arrow" : "pause"}
           </span>
-          <button
-            type="button"
-            onClick={() => setPaused((p) => !p)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-surface border border-border text-text-main text-xs font-medium cursor-pointer hover:bg-surface-2"
+          {paused ? t("resume") : t("pause")}
+        </button>
+        <button
+          type="button"
+          onClick={() => fetchAll()}
+          disabled={loading}
+          className="inline-flex min-h-[var(--tap)] items-center gap-1.5 rounded-control border border-border-strong bg-surface px-3.5 text-xs font-semibold text-text-main cursor-pointer hover:bg-surface-2 disabled:opacity-50"
+        >
+          <span
+            className={`material-symbols-outlined text-[16px] ${loading ? "animate-spin" : ""}`}
+            aria-hidden="true"
           >
-            <span className="material-symbols-outlined text-[16px]">
-              {paused ? "play_arrow" : "pause"}
-            </span>
-            {paused ? t("resume") : t("pause")}
-          </button>
-          <button
-            type="button"
-            onClick={() => fetchAll()}
-            disabled={loading}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-control bg-surface border border-border text-text-main text-xs font-medium cursor-pointer hover:bg-surface-2 disabled:opacity-50"
-            title={t("refreshNow")}
-          >
-            <span
-              className={`material-symbols-outlined text-[16px] ${loading ? "animate-spin" : ""}`}
-            >
-              refresh
-            </span>
-          </button>
-        </div>
+            refresh
+          </span>
+          {t("refreshNow")}
+        </button>
       </div>
 
       {/* Row 1 — KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 wide:grid-cols-4 gap-2.5">
         <KpiCard
           icon="fingerprint"
           label={t("kpiSessions")}
@@ -621,7 +609,7 @@ export default function RuntimePageClient() {
         />
       </div>
 
-      <ModelCooldownsCard />
+      <ModelCooldownsCard hideRefresh />
 
       <CostViewCard />
 
@@ -895,17 +883,8 @@ export default function RuntimePageClient() {
 
       {/* Row 3 — Sessions table + Quota Monitors */}
       <div className="grid grid-cols-1 xl:grid-cols-[3fr_2fr] gap-3">
-        <Card padding="md">
-          <SectionHeader
-            icon="fingerprint"
-            title={t("sessionsTitle")}
-            subtitle={t("sessionsSubtitle")}
-            trailing={
-              <span className="text-[11px] text-text-muted">
-                {t("sessionsActive", { count: counts.sessions })}
-              </span>
-            }
-          />
+        <Fold title={t("sessionsTitle")} count={counts.sessions} className="mt-0 self-start">
+          <p className="mb-2 text-xs text-text-muted">{t("sessionsSubtitle")}</p>
 
           {(health?.sessions?.top ?? []).length === 0 ? (
             <div className="text-center py-8 text-text-muted">
@@ -916,7 +895,7 @@ export default function RuntimePageClient() {
               <p className="text-xs mt-1">{t("sessionsEmptyHint")}</p>
             </div>
           ) : (
-            <div className="overflow-x-auto mt-2">
+            <ScrollX className="mt-2">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border">
@@ -982,9 +961,9 @@ export default function RuntimePageClient() {
                     .join(" · ")}
                 </div>
               )}
-            </div>
+            </ScrollX>
           )}
-        </Card>
+        </Fold>
 
         <Card padding="md">
           <SectionHeader
@@ -994,7 +973,7 @@ export default function RuntimePageClient() {
             trailing={
               <Link
                 href="/dashboard/quota"
-                className="text-[11px] text-primary-text hover:underline"
+                className="inline-flex min-h-[44px] items-center text-[11px] text-primary-text hover:underline"
               >
                 {t("openQuota")} →
               </Link>
@@ -1066,24 +1045,20 @@ function KpiCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`text-left rounded-card border p-4 transition-colors cursor-pointer ${
-        active ? "border-primary/30 bg-primary/5" : "border-border bg-surface hover:bg-surface-2/40"
+      className={`min-w-0 text-left rounded-card px-3.5 py-3 shadow-[var(--shadow-1)] transition-colors cursor-pointer ${
+        active ? "bg-primary-soft ring-1 ring-primary/40" : "bg-surface hover:bg-surface-2"
       }`}
     >
       <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
         <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
           {icon}
         </span>
-        <span className="truncate" title={label}>
-          {label}
-        </span>
+        <span className="min-w-0">{label}</span>
       </div>
-      <div className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${valueTone}`}>
+      <div className={`mt-0.5 text-[22px] font-semibold leading-tight tracking-tight tabular-nums ${valueTone}`}>
         {value}
       </div>
-      <div className="text-xs text-text-muted truncate" title={hint}>
-        {hint}
-      </div>
+      <div className="text-xs leading-snug text-text-muted">{hint}</div>
     </button>
   );
 }
@@ -1128,6 +1103,7 @@ function LayerSection({
   badgeTone: "red" | "amber" | "green" | "blue" | "orange";
   children: React.ReactNode;
 }) {
+  const t = useTranslations("runtime");
   const toneMap = {
     red: "bg-error/10 text-error",
     amber: "bg-warning/10 text-warning",
@@ -1140,7 +1116,7 @@ function LayerSection({
     <div className="mt-4 border-t border-border pt-3 first-of-type:border-t-0 first-of-type:pt-0">
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex items-center gap-2">
-          <span className="text-xs font-medium text-text-muted">Layer {id}</span>
+          <span className="text-xs font-medium text-text-muted">{t("layer", { n: id })}</span>
           <h3 className="text-[13px] font-semibold text-text-main">{title}</h3>
         </div>
         <span className={`text-[11px] font-medium px-2 py-0.5 rounded-full tabular-nums ${tone}`}>

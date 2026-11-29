@@ -742,9 +742,9 @@ const tools = { userInputMessageContext: { tools: [{ toolSpecification: { name: 
     plain.stop_reason === "end_turn" && plain.stop_sequence === null
   );
   check(
-    "usage always has both cache counters",
-    plain.usage.cache_read_input_tokens === 0 &&
-      plain.usage.cache_creation_input_tokens === 0 &&
+    "usage has both cache counters, null where the upstream reported none",
+    plain.usage.cache_read_input_tokens === null &&
+      plain.usage.cache_creation_input_tokens === null &&
       plain.usage.input_tokens === 10,
     JSON.stringify(plain.usage)
   );

@@ -51,7 +51,8 @@ check(
   ]) === 1
 );
 check("the key made on Home is named Coding tool", CODING_TOOL_KEY_NAME === "Coding tool");
-check("the provider map is off unless switched on", shouldShowProviderTopologyOnHome(undefined) === false);
+check("the provider map shows unless switched off", shouldShowProviderTopologyOnHome(undefined) === true);
+check("the provider map hides when switched off", shouldShowProviderTopologyOnHome(false) === false);
 check("the provider map shows when switched on", shouldShowProviderTopologyOnHome(true) === true);
 
 const page = fs.readFileSync("src/app/(dashboard)/home/page.tsx", "utf8");

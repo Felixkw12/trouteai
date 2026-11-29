@@ -2,7 +2,8 @@
 
 import type { Dispatch, SetStateAction } from "react";
 import { useTranslations } from "next-intl";
-import { Badge, Button } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock, StatePill } from "@/shared/components/easy";
 
 export type BackupCleanupOptions = {
   keepLatest: number;
@@ -76,92 +77,90 @@ export default function DatabaseBackupRetentionCard({
 }: DatabaseBackupRetentionCardProps) {
   const t = useTranslations("settings");
 
+  const number = (
+    label: string,
+    min: number,
+    max: number,
+    value: number,
+    onChange: (n: number) => void
+  ) => (
+    <FieldBlock title={label}>
+      <input
+        type="number"
+        aria-label={label}
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => {
+          setBackupRetentionStatus({ type: "", message: "" });
+          onChange(Number.parseInt(e.target.value || String(min), 10));
+        }}
+        className="min-h-[var(--tap)] w-32 rounded-control border border-border-strong bg-surface px-3 text-[16px] text-text-main focus:border-primary focus:outline-none sm:text-sm"
+      />
+    </FieldBlock>
+  );
+
   return (
-    <div className={`p-3 rounded-lg bg-bg border border-border ${className}`}>
-      <div className="flex items-start justify-between gap-3 flex-wrap mb-3">
-        <div>
-          <p className="text-sm font-medium text-text-main">{title}</p>
-          <p className="text-xs text-text-muted">
+    <section className={className === "mb-4" ? undefined : className}>
+      <GroupHead title={title} />
+      <Rows>
+        <div data-easy="row" className="px-4 py-3">
+          <p className="text-[12.5px] leading-snug text-text-muted">
             {t("storageBackupRetentionDescription")} <code>db_backups</code>.{" "}
             {t("storageBackupRetentionHelp")}
           </p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <StatePill kind="off">
+              {t("storageBackupCount", { count: storageHealth.backupCount || 0 })}
+            </StatePill>
+            <StatePill kind="off">
+              {t("storageBackupMaximum", { count: storageHealth.backupRetention.maxFiles })}
+            </StatePill>
+            <StatePill kind="off">
+              {storageHealth.backupRetention.days > 0
+                ? t("storageBackupAgeRetention", { count: storageHealth.backupRetention.days })
+                : t("storageBackupAgeRetentionOff")}
+            </StatePill>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Badge variant="default" size="sm">
-            {t("storageBackupCount", { count: storageHealth.backupCount || 0 })}
-          </Badge>
-          <Badge variant="default" size="sm">
-            {t("storageBackupMaximum", { count: storageHealth.backupRetention.maxFiles })}
-          </Badge>
-          <Badge variant="default" size="sm">
-            {storageHealth.backupRetention.days > 0
-              ? t("storageBackupAgeRetention", { count: storageHealth.backupRetention.days })
-              : t("storageBackupAgeRetentionOff")}
-          </Badge>
+        {number(t("storageBackupKeepLatest"), 1, 200, backupCleanupOptions.keepLatest, (parsed) =>
+          setBackupCleanupOptions((prev) => ({
+            ...prev,
+            keepLatest: Number.isFinite(parsed) ? Math.max(1, parsed) : 1,
+          }))
+        )}
+        {number(
+          t("storageBackupDeleteOlderThan"),
+          0,
+          3650,
+          backupCleanupOptions.retentionDays,
+          (parsed) =>
+            setBackupCleanupOptions((prev) => ({
+              ...prev,
+              retentionDays: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
+            }))
+        )}
+        <div data-easy="row" className="flex flex-wrap gap-2 px-4 py-3">
+          <Button
+            variant="outline"
+            icon="save"
+            onClick={onSaveRetention}
+            loading={saveBackupRetentionLoading}
+          >
+            {t("storageBackupSaveRetention")}
+          </Button>
+          <Button
+            variant="outline"
+            icon="auto_delete"
+            onClick={onCleanupBackups}
+            loading={cleanupBackupsLoading}
+          >
+            {t("storageBackupCleanOld")}
+          </Button>
         </div>
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("storageBackupKeepLatest")}
-          <input
-            type="number"
-            min={1}
-            max={200}
-            value={backupCleanupOptions.keepLatest}
-            onChange={(e) => {
-              const parsed = Number.parseInt(e.target.value || "1", 10);
-              setBackupRetentionStatus({ type: "", message: "" });
-              setBackupCleanupOptions((prev) => ({
-                ...prev,
-                keepLatest: Number.isFinite(parsed) ? Math.max(1, parsed) : 1,
-              }));
-            }}
-            className="h-9 w-32 rounded-lg border border-border bg-background px-3 text-sm text-text-main"
-          />
-        </label>
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("storageBackupDeleteOlderThan")}
-          <input
-            type="number"
-            min={0}
-            max={3650}
-            value={backupCleanupOptions.retentionDays}
-            onChange={(e) => {
-              const parsed = Number.parseInt(e.target.value || "0", 10);
-              setBackupRetentionStatus({ type: "", message: "" });
-              setBackupCleanupOptions((prev) => ({
-                ...prev,
-                retentionDays: Number.isFinite(parsed) ? Math.max(0, parsed) : 0,
-              }));
-            }}
-            className="h-9 w-32 rounded-lg border border-border bg-background px-3 text-sm text-text-main"
-          />
-        </label>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onSaveRetention}
-          loading={saveBackupRetentionLoading}
-        >
-          <span className="material-symbols-outlined text-[14px] mr-1" aria-hidden="true">
-            save
-          </span>
-          {t("storageBackupSaveRetention")}
-        </Button>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={onCleanupBackups}
-          loading={cleanupBackupsLoading}
-        >
-          <span className="material-symbols-outlined text-[14px] mr-1" aria-hidden="true">
-            auto_delete
-          </span>
-          {t("storageBackupCleanOld")}
-        </Button>
-      </div>
+      </Rows>
       <StatusAlert status={backupRetentionStatus} />
       <StatusAlert status={cleanupBackupsStatus} />
-    </div>
+    </section>
   );
 }

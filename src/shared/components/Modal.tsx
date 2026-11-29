@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useId } from "react";
+import { useEffect, useRef, useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/shared/utils/cn";
 import Button, { type ButtonVariant } from "./Button";
@@ -9,17 +9,21 @@ import Button, { type ButtonVariant } from "./Button";
 // wrapper only (single scroll owner) and keeps the inner body plain (no
 // independent max-h/overflow), avoiding a double height cap that clips content.
 export const TALL_MODAL_PROPS = {
-  className: "max-h-[90vh] overflow-y-auto",
-  bodyClassName: "p-5",
+  className: "",
+  bodyClassName: "px-4 pb-6 pt-1.5 sm:px-6",
 };
 
 interface ModalProps {
   isOpen: boolean;
   onClose: () => void;
   title?: React.ReactNode;
+  /** One muted line under the title. */
+  sub?: React.ReactNode;
   children?: React.ReactNode;
+  /** The actions row (sticky at the bottom): Cancel first, the act last. */
   footer?: React.ReactNode;
   size?: "sm" | "md" | "lg" | "xl" | "full";
+  /** Kept so old calls compile; a press on the backdrop only nudges the sheet. */
   closeOnOverlay?: boolean;
   showCloseButton?: boolean;
   className?: string;
@@ -44,10 +48,10 @@ export default function Modal({
   isOpen,
   onClose,
   title,
+  sub,
   children,
   footer,
   size = "md",
-  closeOnOverlay = true,
   showCloseButton = true,
   className,
   bodyClassName,
@@ -55,62 +59,81 @@ export default function Modal({
 }: ModalProps) {
   const t = useTranslations("common");
   const titleId = useId();
-  const dialogRef = useRef(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  const [nudge, setNudge] = useState(false);
+  const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
 
+  // Under 640 px the sheet comes up from the bottom; from 640 px it is centred.
   const sizes = {
-    sm: "max-w-sm",
-    md: "max-w-md",
-    lg: "max-w-lg",
-    xl: "max-w-xl",
-    full: "max-w-4xl",
+    sm: "sm:max-w-[400px]",
+    md: "sm:max-w-[480px]",
+    lg: "sm:max-w-[640px]",
+    xl: "sm:max-w-[760px]",
+    full: "sm:max-w-[920px] max-sm:h-dvh max-sm:max-h-dvh max-sm:rounded-none",
   };
 
-  // Lock body scroll when modal is open
+  // Lock body scroll and tell the phone bar to hide while a sheet is open.
   useEffect(() => {
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    if (!isOpen) return;
+    const body = document.body;
+    const count = Number(body.dataset.sheets || "0") + 1;
+    body.dataset.sheets = String(count);
+    body.classList.add("sheet-open");
+    body.style.overflow = "hidden";
     return () => {
-      document.body.style.overflow = "";
+      const left = Math.max(0, Number(body.dataset.sheets || "1") - 1);
+      body.dataset.sheets = String(left);
+      if (left === 0) {
+        body.classList.remove("sheet-open");
+        body.style.overflow = "";
+      }
     };
   }, [isOpen]);
 
-  // Handle escape key
+  // Escape closes; focus goes to the first field, else Cancel; it returns to the opener.
   useEffect(() => {
-    const handleEscape = (e) => {
-      if (e.key === "Escape" && isOpen) {
-        onClose();
-      }
+    if (!isOpen) return;
+    openerRef.current = document.activeElement as HTMLElement | null;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCloseRef.current();
     };
     document.addEventListener("keydown", handleEscape);
-    return () => document.removeEventListener("keydown", handleEscape);
-  }, [isOpen, onClose]);
+    const timer = setTimeout(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      const field = dialog.querySelector<HTMLElement>(
+        '[data-modal-body] input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]):not([disabled]), [data-modal-body] select:not([disabled]), [data-modal-body] textarea:not([disabled])'
+      );
+      const first =
+        field ||
+        dialog.querySelector<HTMLElement>("[data-modal-actions] button:not([disabled])") ||
+        dialog.querySelector<HTMLElement>("button, [href], [tabindex]:not([tabindex='-1'])");
+      if (!dialog.contains(document.activeElement)) first?.focus();
+    }, 50);
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      clearTimeout(timer);
+      const opener = openerRef.current;
+      if (opener?.isConnected) setTimeout(() => opener.focus(), 0);
+    };
+  }, [isOpen]);
 
   // Focus trap
   useEffect(() => {
     if (!isOpen || !dialogRef.current) return;
-
     const dialog = dialogRef.current;
     const focusableSelector =
-      'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
-    // Focus first focusable element
-    const firstFocusable = dialog.querySelector(focusableSelector);
-    if (firstFocusable) {
-      setTimeout(() => firstFocusable.focus(), 50);
-    }
-
-    const handleTab = (e) => {
+      'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const handleTab = (e: KeyboardEvent) => {
       if (e.key !== "Tab") return;
-
-      const focusable = [...dialog.querySelectorAll(focusableSelector)];
+      const focusable = [...dialog.querySelectorAll<HTMLElement>(focusableSelector)];
       if (focusable.length === 0) return;
-
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-
       if (e.shiftKey && document.activeElement === first) {
         e.preventDefault();
         last.focus();
@@ -119,63 +142,64 @@ export default function Modal({
         first.focus();
       }
     };
-
     dialog.addEventListener("keydown", handleTab);
     return () => dialog.removeEventListener("keydown", handleTab);
   }, [isOpen]);
 
   if (!isOpen) return null;
 
+  // A press on the backdrop does not close the sheet: it only nudges it.
+  const onBackdrop = () => {
+    setNudge(true);
+    setTimeout(() => setNudge(false), 240);
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      {/* Overlay */}
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
       <div
-        className="absolute inset-0 bg-black/40 dark:bg-black/60"
-        onClick={closeOnOverlay ? onClose : undefined}
+        className="anim-fade-in absolute inset-0 bg-[var(--overlay)] backdrop-blur-[4px]"
+        onClick={onBackdrop}
         aria-hidden="true"
       />
 
-      {/* Modal content */}
       <div
         ref={dialogRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         className={cn(
-          "relative w-full bg-surface",
-          "border border-border",
-          "rounded-card shadow-elevated",
-          "animate-in fade-in duration-150",
+          "relative flex w-full max-h-[88dvh] flex-col bg-surface shadow-[var(--shadow-2)]",
+          "max-sm:anim-sheet-up max-sm:rounded-t-[20px] sm:anim-rise-in sm:rounded-modal",
+          nudge && "anim-nudge",
           sizes[size],
           className
         )}
       >
-        {/* Header */}
+        <div className="mx-auto mt-2 h-1 w-10 shrink-0 rounded-sm bg-border-strong sm:hidden" aria-hidden="true" />
         {(title || showCloseButton) && (
           <div
             className={cn(
-              "flex items-center justify-between gap-3 border-b border-border",
-              compactHeader ? "px-4 py-2.5" : "px-5 py-4"
+              "flex items-start justify-between gap-3",
+              compactHeader ? "px-4 pt-3 pb-2" : "px-4 pt-3 pb-2 sm:px-6 sm:pt-5"
             )}
           >
-            <div className="flex items-center min-w-0">
+            <div className="min-w-0">
               {title && (
                 <h2
                   id={titleId}
-                  className={cn(
-                    "font-semibold text-text-main truncate min-w-0",
-                    compactHeader ? "text-sm" : "text-base"
-                  )}
+                  className="truncate text-base font-bold text-text-main min-w-0"
                 >
                   {title}
                 </h2>
               )}
+              {sub && <p className="mt-0.5 text-[13px] text-text-muted">{sub}</p>}
             </div>
             {showCloseButton && (
               <button
+                type="button"
                 onClick={onClose}
                 aria-label={t("close")}
-                className="flex size-8 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="easy-iconbtn shrink-0"
               >
                 <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   close
@@ -185,14 +209,21 @@ export default function Modal({
           </div>
         )}
 
-        {/* Body */}
-        <div className={bodyClassName ?? "p-5 max-h-[calc(80vh-140px)] overflow-y-auto text-sm"}>
+        <div
+          data-modal-body
+          className={cn(
+            "min-h-0 flex-1 overflow-y-auto text-sm",
+            bodyClassName ?? "px-4 pb-6 pt-1.5 sm:px-6"
+          )}
+        >
           {children}
         </div>
 
-        {/* Footer */}
         {footer && (
-          <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-border">
+          <div
+            data-modal-actions
+            className="flex flex-wrap items-center gap-2 border-t border-border bg-surface px-4 pt-3 pb-[calc(12px+env(safe-area-inset-bottom))] sm:justify-end sm:px-6 sm:rounded-b-modal max-sm:[&>button]:min-h-12! max-sm:[&>button]:flex-1"
+          >
             {footer}
           </div>
         )}

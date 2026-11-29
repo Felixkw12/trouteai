@@ -315,7 +315,7 @@ export default function ConnectionsListPanel({
       <>
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 py-2 bg-muted/50 rounded-t-lg border border-b-0 border-border">
           <div className="flex items-center gap-2 flex-wrap">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+            <label className="flex items-center gap-2 cursor-pointer select-none [@media(pointer:coarse)]:min-h-11">
               <input
                 type="checkbox"
                 checked={allSelectedPage}
@@ -338,7 +338,7 @@ export default function ConnectionsListPanel({
                     });
                   }
                 }}
-                className="w-4 h-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                className="size-5 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
               />
               <span className="text-sm font-medium text-text-muted">
                 {selectedIds.size > 0
@@ -496,7 +496,7 @@ export default function ConnectionsListPanel({
       {selectedIds.size > 0 || connections.length > 0 ? (
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 px-3 py-2 bg-muted/50 rounded-t-lg border border-b-0 border-border">
           <div className="flex items-center gap-2 flex-wrap">
-            <label className="flex items-center gap-2 cursor-pointer select-none">
+            <label className="flex items-center gap-2 cursor-pointer select-none [@media(pointer:coarse)]:min-h-11">
               <input
                 type="checkbox"
                 checked={allSelected}
@@ -504,7 +504,7 @@ export default function ConnectionsListPanel({
                   if (el) el.indeterminate = someSelected;
                 }}
                 onChange={handleToggleSelectAll}
-                className="w-4 h-4 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
+                className="size-5 rounded border-border text-primary focus:ring-primary/30 cursor-pointer"
               />
               <span className="text-sm font-medium text-text-muted">
                 {selectedIds.size > 0

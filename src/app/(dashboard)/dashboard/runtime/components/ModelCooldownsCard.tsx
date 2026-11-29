@@ -20,7 +20,7 @@ function formatRemaining(ms: number): string {
   return `${min}m ${sec}s`;
 }
 
-export default function ModelCooldownsCard() {
+export default function ModelCooldownsCard({ hideRefresh = false }: { hideRefresh?: boolean }) {
   const t = useTranslations("settings");
   const notify = useNotificationStore();
   const [items, setItems] = useState<CooldownItem[]>([]);
@@ -101,9 +101,11 @@ export default function ModelCooldownsCard() {
           <p className="mt-1 text-sm text-text-muted">{t("modelCooldownsDescription")}</p>
         </div>
         <div className="flex gap-2">
-          <Button size="sm" variant="secondary" onClick={() => void load()} disabled={loading}>
-            {t("refresh")}
-          </Button>
+          {!hideRefresh && (
+            <Button size="sm" variant="secondary" onClick={() => void load()} disabled={loading}>
+              {t("refresh")}
+            </Button>
+          )}
           <Button
             size="sm"
             variant="primary"

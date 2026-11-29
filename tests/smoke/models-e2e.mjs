@@ -85,6 +85,16 @@ const rq = await api("/api/resilience", {
 });
 check("raise the local request queue limit", rq.status === 200, `status ${rq.status}`);
 
+// A gateway with no account lists none of the built-in auto combos (providers that need no
+// account are still listed: they can answer).
+const emptyKey = (await api("/api/keys", { method: "POST", body: { name: "empty-gateway-key" } })).json?.key;
+const emptyList = await listModels(emptyKey);
+check(
+  "no account: no built-in auto combo is listed",
+  emptyList.status === 200 && !emptyList.rows.some((m) => String(m.id).startsWith("auto/")),
+  `status ${emptyList.status}, ${emptyList.rows.filter((m) => String(m.id).startsWith("auto/")).length} auto ids`
+);
+
 // ── setup: four fake providers, each with one account in a different state ──────────────
 const MODEL = "claude-opus-mock";
 async function node(prefix) {

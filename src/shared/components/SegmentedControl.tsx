@@ -26,9 +26,9 @@ export default function SegmentedControl({
   "aria-label": ariaLabel,
 }: SegmentedControlProps) {
   const sizes = {
-    sm: "h-6 px-2.5 text-xs",
-    md: "h-7 px-3 text-sm",
-    lg: "h-9 px-4 text-sm",
+    sm: "min-h-8 px-3 text-xs",
+    md: "min-h-[34px] px-3.5 text-[13px]",
+    lg: "min-h-[var(--tap)] px-4 text-[13px]",
   };
 
   return (
@@ -36,8 +36,8 @@ export default function SegmentedControl({
       role="tablist"
       aria-label={ariaLabel}
       className={cn(
-        "inline-flex items-center gap-0.5 p-0.5 rounded-control",
-        "bg-surface-2 border border-border",
+        "inline-flex max-w-full items-center gap-0.5 p-0.5 rounded-control overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "bg-bg-alt border border-border",
         className
       )}
     >
@@ -49,11 +49,11 @@ export default function SegmentedControl({
           tabIndex={value === option.value ? 0 : -1}
           onClick={() => onChange(option.value)}
           className={cn(
-            "rounded-md font-medium whitespace-nowrap transition-colors",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+            "shrink-0 rounded-lg font-semibold whitespace-nowrap",
+            "transition-colors duration-150 focus-visible:outline-none",
             sizes[size],
             value === option.value
-              ? "bg-surface text-text-main shadow-soft dark:bg-white/10"
+              ? "bg-surface text-text-main shadow-soft"
               : "text-text-muted hover:text-text-main",
             option.icon && "flex items-center"
           )}

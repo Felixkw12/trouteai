@@ -1,12 +1,13 @@
 "use client";
 
 import { type ReactNode, useCallback, useEffect, useState } from "react";
-import { Button, Card } from "@/shared/components";
+import { Card } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock } from "@/shared/components/easy";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 import AutoDisableCard from "./AutoDisableCard";
 import ModelLockoutCard from "./ModelLockoutCard";
-import { NumberField, BooleanField } from "./ResilienceFields";
+import { NumberField, BooleanField, SectionIntro, SaveRow, isChanged } from "./ResilienceFields";
 import AdvancedSettingsGroup from "./AdvancedSettingsGroup";
 
 type RequestQueueSettings = {
@@ -83,11 +84,6 @@ function toResilienceResponse(json: ResilienceResponse): ResilienceResponse {
   };
 }
 
-function formatMs(value: number | null | undefined) {
-  if (typeof value !== "number") return "—";
-  return `${value}ms`;
-}
-
 function SectionDescription({
   scope,
   trigger,
@@ -99,71 +95,53 @@ function SectionDescription({
 }) {
   const t = useTranslations("settings");
   return (
-    <div className="grid grid-cols-1 gap-2 text-xs text-text-muted sm:grid-cols-3">
-      <div>
-        <span className="font-semibold text-text-main">{t("scopeLabel")}:</span> {scope}
-      </div>
-      <div>
-        <span className="font-semibold text-text-main">{t("triggerLabel")}:</span> {trigger}
-      </div>
-      <div>
-        <span className="font-semibold text-text-main">{t("effectLabel")}:</span> {effect}
-      </div>
-    </div>
+    <details data-easy="row" className="px-4 text-sm text-text-muted">
+      <summary className="flex min-h-11 cursor-pointer items-center text-[13px] font-medium text-text-main">
+        {t("effectDetailsTitle")}
+      </summary>
+      <dl className="flex flex-col gap-2 pb-3 leading-relaxed">
+        <div>
+          <dt className="font-semibold text-text-main">{t("effectScopeHead")}</dt>
+          <dd>{scope}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-text-main">{t("effectTriggerHead")}</dt>
+          <dd>{trigger}</dd>
+        </div>
+        <div>
+          <dt className="font-semibold text-text-main">{t("effectResultHead")}</dt>
+          <dd>{effect}</dd>
+        </div>
+      </dl>
+    </details>
   );
 }
 
 function ProfileColumn({
   title,
+  term,
   icon,
   children,
 }: {
   title: string;
+  term?: string;
   icon: string;
   children: ReactNode;
 }) {
   return (
-    <div className="rounded-card border border-border bg-bg-subtle p-4">
-      <div className="mb-4 flex items-center gap-2">
-        <span className="material-symbols-outlined text-base text-text-muted">{icon}</span>
-        <h3 className="text-sm font-semibold text-text-main">{title}</h3>
-      </div>
-      <div className="space-y-3">{children}</div>
+    <div>
+      <p
+        data-easy="row"
+        className="flex items-center gap-2 px-4 pb-1 pt-3 text-xs font-[650] text-text-muted"
+      >
+        <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+          {icon}
+        </span>
+        {title}
+        {term ? <span className="font-normal opacity-70">({term})</span> : null}
+      </p>
+      <div className="[&>*+*]:border-t [&>*+*]:border-border">{children}</div>
     </div>
-  );
-}
-
-function ActionRow({
-  editing,
-  saving,
-  onEdit,
-  onCancel,
-  onSave,
-}: {
-  editing: boolean;
-  saving: boolean;
-  onEdit: () => void;
-  onCancel: () => void;
-  onSave: () => void;
-}) {
-  const tc = useTranslations("common");
-  if (editing) {
-    return (
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" variant="secondary" onClick={onCancel}>
-          {tc("cancel")}
-        </Button>
-        <Button size="sm" variant="primary" icon="save" onClick={onSave} disabled={saving}>
-          {tc("save")}
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <Button size="sm" variant="secondary" icon="edit" onClick={onEdit}>
-      {tc("edit")}
-    </Button>
   );
 }
 
@@ -177,7 +155,6 @@ function RequestQueueCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -185,117 +162,58 @@ function RequestQueueCard({
   }, [value]);
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">speed</span>
-            <h2 className="text-sm font-semibold text-text-main">
-              {t("resilienceRequestQueueTitle")}
-            </h2>
-          </div>
-          <SectionDescription
-            scope={t("resilienceRequestQueueScope")}
-            trigger={t("resilienceRequestQueueTrigger")}
-            effect={t("resilienceRequestQueueEffect")}
-          />
-        </div>
-        <ActionRow
-          editing={editing}
-          saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(draft);
-            setEditing(false);
-          }}
+    <section>
+      <GroupHead title={t("resilienceRequestQueueTitle")} />
+      <Rows>
+        <SectionIntro>{t("resilienceRequestQueueDesc")}</SectionIntro>
+        <SectionDescription
+          scope={t("resilienceRequestQueueScope")}
+          trigger={t("resilienceRequestQueueTrigger")}
+          effect={t("resilienceRequestQueueEffect")}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{t("resilienceRequestQueueDesc")}</p>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {editing ? (
-          <>
-            <BooleanField
-              label={t("resilienceAutoEnableApiKeyProviders")}
-              description={t("resilienceAutoEnableApiKeyProvidersDesc")}
-              checked={draft.autoEnableApiKeyProviders}
-              onChange={(autoEnableApiKeyProviders) =>
-                setDraft((prev) => ({ ...prev, autoEnableApiKeyProviders }))
-              }
-            />
-            <NumberField
-              label={t("resilienceRequestsPerMinute")}
-              value={draft.requestsPerMinute}
-              min={1}
-              onChange={(requestsPerMinute) => setDraft((prev) => ({ ...prev, requestsPerMinute }))}
-            />
-            <NumberField
-              label={t("resilienceMinTimeBetweenRequests")}
-              value={draft.minTimeBetweenRequestsMs}
-              suffix="ms"
-              onChange={(minTimeBetweenRequestsMs) =>
-                setDraft((prev) => ({ ...prev, minTimeBetweenRequestsMs }))
-              }
-            />
-            <NumberField
-              label={t("resilienceConcurrentRequests")}
-              value={draft.concurrentRequests}
-              min={1}
-              onChange={(concurrentRequests) =>
-                setDraft((prev) => ({ ...prev, concurrentRequests }))
-              }
-            />
-            <NumberField
-              label={t("resilienceMaxQueueWait")}
-              value={draft.maxWaitMs}
-              min={1}
-              suffix="ms"
-              onChange={(maxWaitMs) => setDraft((prev) => ({ ...prev, maxWaitMs }))}
-            />
-          </>
-        ) : (
-          <>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceAutoEnableApiKeyProviders")}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.autoEnableApiKeyProviders ? t("statusEnabled") : t("statusDisabled")}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceRequestsPerMinute")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.requestsPerMinute}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceMinTimeBetweenRequests")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.minTimeBetweenRequestsMs)}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceConcurrentRequests")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.concurrentRequests}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceMaxQueueWait")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.maxWaitMs)}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </Card>
+        <BooleanField
+          label={t("resilienceAutoEnableApiKeyProviders")}
+          description={t("resilienceAutoEnableApiKeyProvidersDesc")}
+          checked={draft.autoEnableApiKeyProviders}
+          onChange={(autoEnableApiKeyProviders) =>
+            setDraft((prev) => ({ ...prev, autoEnableApiKeyProviders }))
+          }
+        />
+        <NumberField
+          label={t("resilienceRequestsPerMinute")}
+          value={draft.requestsPerMinute}
+          min={1}
+          onChange={(requestsPerMinute) => setDraft((prev) => ({ ...prev, requestsPerMinute }))}
+        />
+        <NumberField
+          label={t("resilienceMinTimeBetweenRequests")}
+          value={draft.minTimeBetweenRequestsMs}
+          suffix="ms"
+          onChange={(minTimeBetweenRequestsMs) =>
+            setDraft((prev) => ({ ...prev, minTimeBetweenRequestsMs }))
+          }
+        />
+        <NumberField
+          label={t("resilienceConcurrentRequests")}
+          value={draft.concurrentRequests}
+          min={1}
+          onChange={(concurrentRequests) => setDraft((prev) => ({ ...prev, concurrentRequests }))}
+        />
+        <NumberField
+          label={t("resilienceMaxQueueWait")}
+          value={draft.maxWaitMs}
+          min={1}
+          suffix="ms"
+          onChange={(maxWaitMs) => setDraft((prev) => ({ ...prev, maxWaitMs }))}
+        />
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -309,146 +227,102 @@ function ConnectionCooldownCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
     setDraft(value);
   }, [value]);
 
-  const renderProfile = (key: "oauth" | "apikey", title: string, icon: string) => {
-    const current = editing ? draft[key] : value[key];
+  const renderProfile = (key: "oauth" | "apikey", title: string, term: string, icon: string) => {
+    const current = draft[key];
     return (
-      <ProfileColumn title={title} icon={icon}>
-        {editing ? (
-          <>
-            <NumberField
-              label={t("resilienceBaseCooldown")}
-              value={current.baseCooldownMs}
-              min={0}
-              suffix="ms"
-              onChange={(baseCooldownMs) =>
-                setDraft((prev) => ({ ...prev, [key]: { ...prev[key], baseCooldownMs } }))
-              }
-            />
-            <BooleanField
-              label={t("resilienceUseUpstreamRetryHints")}
-              description={t("resilienceUseUpstreamRetryHintsDesc")}
-              checked={current.useUpstreamRetryHints}
-              onChange={(useUpstreamRetryHints) =>
-                setDraft((prev) => ({
-                  ...prev,
-                  [key]: { ...prev[key], useUpstreamRetryHints },
-                }))
-              }
-            />
-            <div className="flex flex-col gap-1">
-              <label className="flex items-center justify-between gap-2 text-sm">
-                <span className="text-text-muted">{t("resilienceUseUpstream429BreakerHints")}</span>
-                <select
-                  className="rounded border border-border-default bg-surface-1 px-2 py-1 text-sm font-mono"
-                  value={
-                    current.useUpstream429BreakerHints === true
-                      ? "on"
-                      : current.useUpstream429BreakerHints === false
-                        ? "off"
-                        : "default"
-                  }
-                  onChange={(e) => {
-                    const v = e.target.value;
-                    const next: boolean | undefined =
-                      v === "on" ? true : v === "off" ? false : undefined;
-                    setDraft((prev) => {
-                      const profile = { ...prev[key] };
-                      if (next === undefined) {
-                        delete (profile as { useUpstream429BreakerHints?: boolean })
-                          .useUpstream429BreakerHints;
-                      } else {
-                        (
-                          profile as { useUpstream429BreakerHints?: boolean }
-                        ).useUpstream429BreakerHints = next;
-                      }
-                      return { ...prev, [key]: profile };
-                    });
-                  }}
-                >
-                  <option value="default">{t("resilienceDefaultPerProvider")}</option>
-                  <option value="on">{t("resilienceAlwaysOn")}</option>
-                  <option value="off">{t("resilienceAlwaysOff")}</option>
-                </select>
-              </label>
-              <p className="text-xs text-text-muted">
-                {t("resilienceUseUpstream429BreakerHintsDesc")}
-              </p>
-            </div>
-            <NumberField
-              label={t("resilienceMaxBackoffSteps")}
-              value={current.maxBackoffSteps}
-              min={0}
-              onChange={(maxBackoffSteps) =>
-                setDraft((prev) => ({ ...prev, [key]: { ...prev[key], maxBackoffSteps } }))
-              }
-            />
-          </>
-        ) : (
-          <>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceBaseCooldown")}</span>
-              <span className="font-mono text-text-main">{formatMs(current.baseCooldownMs)}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceUseUpstreamRetryHints")}</span>
-              <span className="font-mono text-text-main">
-                {current.useUpstreamRetryHints ? t("yes") : t("no")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">
-                {t("resilienceUseUpstream429BreakerHintsShort")}
-              </span>
-              <span className="font-mono text-text-main">
-                {current.useUpstream429BreakerHints === true
-                  ? t("yes")
-                  : current.useUpstream429BreakerHints === false
-                    ? t("no")
-                    : t("resilienceDefault")}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceMaxBackoffSteps")}</span>
-              <span className="font-mono text-text-main">{current.maxBackoffSteps}</span>
-            </div>
-          </>
-        )}
+      <ProfileColumn title={title} term={term} icon={icon}>
+        <NumberField
+          label={t("resilienceBaseCooldown")}
+          value={current.baseCooldownMs}
+          min={0}
+          suffix="ms"
+          onChange={(baseCooldownMs) =>
+            setDraft((prev) => ({ ...prev, [key]: { ...prev[key], baseCooldownMs } }))
+          }
+        />
+        <BooleanField
+          label={t("resilienceUseUpstreamRetryHints")}
+          description={t("resilienceUseUpstreamRetryHintsDesc")}
+          checked={current.useUpstreamRetryHints}
+          onChange={(useUpstreamRetryHints) =>
+            setDraft((prev) => ({
+              ...prev,
+              [key]: { ...prev[key], useUpstreamRetryHints },
+            }))
+          }
+        />
+        <FieldBlock
+          title={t("resilienceUseUpstream429BreakerHints")}
+          sub={t("resilienceUseUpstream429BreakerHintsDesc")}
+        >
+          <select
+            aria-label={t("resilienceUseUpstream429BreakerHints")}
+            className="min-h-[var(--tap)] w-full rounded-control border border-border-strong bg-surface px-3 text-[16px] text-text-main sm:text-sm"
+            value={
+              current.useUpstream429BreakerHints === true
+                ? "on"
+                : current.useUpstream429BreakerHints === false
+                  ? "off"
+                  : "default"
+            }
+            onChange={(e) => {
+              const v = e.target.value;
+              const next: boolean | undefined = v === "on" ? true : v === "off" ? false : undefined;
+              setDraft((prev) => {
+                const profile = { ...prev[key] };
+                if (next === undefined) {
+                  delete (profile as { useUpstream429BreakerHints?: boolean })
+                    .useUpstream429BreakerHints;
+                } else {
+                  (profile as { useUpstream429BreakerHints?: boolean }).useUpstream429BreakerHints =
+                    next;
+                }
+                return { ...prev, [key]: profile };
+              });
+            }}
+          >
+            <option value="default">{t("resilienceDefaultPerProvider")}</option>
+            <option value="on">{t("resilienceAlwaysOn")}</option>
+            <option value="off">{t("resilienceAlwaysOff")}</option>
+          </select>
+        </FieldBlock>
+        <NumberField
+          label={t("resilienceMaxBackoffSteps")}
+          value={current.maxBackoffSteps}
+          min={0}
+          onChange={(maxBackoffSteps) =>
+            setDraft((prev) => ({ ...prev, [key]: { ...prev[key], maxBackoffSteps } }))
+          }
+        />
       </ProfileColumn>
     );
   };
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">timer_off</span>
-            <h2 className="text-sm font-semibold text-text-main">
-              {t("resilienceConnectionCooldownTitle")}
-            </h2>
-          </div>
-          <SectionDescription
-            scope={t("resilienceConnectionCooldownScope")}
-            trigger={t("resilienceConnectionCooldownTrigger")}
-            effect={t("resilienceConnectionCooldownEffect")}
-          />
+    <section>
+      <GroupHead title={t("resilienceConnectionCooldownTitle")} />
+      <Rows>
+        <SectionIntro>{t("resilienceConnectionCooldownDesc")}</SectionIntro>
+        <SectionDescription
+          scope={t("resilienceConnectionCooldownScope")}
+          trigger={t("resilienceConnectionCooldownTrigger")}
+          effect={t("resilienceConnectionCooldownEffect")}
+        />
+        <div className="[&>*+*]:border-t [&>*+*]:border-border">
+          {renderProfile("oauth", t("oauthProviders"), t("oauthProvidersTerm"), "lock")}
+          {renderProfile("apikey", t("apiKeyProviders"), t("apiKeyProvidersTerm"), "key")}
         </div>
-        <ActionRow
-          editing={editing}
+        <SaveRow
+          dirty={isChanged(draft, value)}
           saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
+          onCancel={() => setDraft(value)}
+          onSave={() => {
             // Build PATCH-ready payload: convert undefined useUpstream429BreakerHints
             // to explicit null sentinel so the server treats it as unset (not as
             // partial-merge "leave unchanged"). JSON.stringify drops undefined keys.
@@ -468,19 +342,11 @@ function ConnectionCooldownCard({
                     : draft.apikey.useUpstream429BreakerHints,
               },
             };
-            await onSave(payload as typeof draft);
-            setEditing(false);
+            return onSave(payload as typeof draft);
           }}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{t("resilienceConnectionCooldownDesc")}</p>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {renderProfile("oauth", "OAuth Providers", "lock")}
-        {renderProfile("apikey", "API Key Providers", "key")}
-      </div>
-    </Card>
+      </Rows>
+    </section>
   );
 }
 
@@ -494,105 +360,67 @@ function ProviderBreakerCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
     setDraft(value);
   }, [value]);
 
-  const renderProfile = (key: "oauth" | "apikey", title: string, icon: string) => {
-    const current = editing ? draft[key] : value[key];
+  const renderProfile = (key: "oauth" | "apikey", title: string, term: string, icon: string) => {
+    const current = draft[key];
     return (
-      <ProfileColumn title={title} icon={icon}>
-        {editing ? (
-          <>
-            <NumberField
-              label={t("resilienceFailureThreshold")}
-              value={current.failureThreshold}
-              min={1}
-              onChange={(failureThreshold) =>
-                setDraft((prev) => ({ ...prev, [key]: { ...prev[key], failureThreshold } }))
-              }
-            />
-            <NumberField
-              label={t("resilienceDegradationThreshold")}
-              value={current.degradationThreshold}
-              min={1}
-              onChange={(degradationThreshold) =>
-                setDraft((prev) => ({ ...prev, [key]: { ...prev[key], degradationThreshold } }))
-              }
-            />
-            <NumberField
-              label={t("resilienceResetTime")}
-              value={current.resetTimeoutMs}
-              min={1000}
-              suffix="ms"
-              onChange={(resetTimeoutMs) =>
-                setDraft((prev) => ({ ...prev, [key]: { ...prev[key], resetTimeoutMs } }))
-              }
-            />
-          </>
-        ) : (
-          <>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceFailureThreshold")}</span>
-              <span className="font-mono text-text-main">{current.failureThreshold}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceDegradationThreshold")}</span>
-              <span className="font-mono text-text-main">{current.degradationThreshold}</span>
-            </div>
-            <div className="flex items-center justify-between text-sm">
-              <span className="text-text-muted">{t("resilienceResetTime")}</span>
-              <span className="font-mono text-text-main">{formatMs(current.resetTimeoutMs)}</span>
-            </div>
-          </>
-        )}
+      <ProfileColumn title={title} term={term} icon={icon}>
+        <NumberField
+          label={t("resilienceFailureThreshold")}
+          value={current.failureThreshold}
+          min={1}
+          onChange={(failureThreshold) =>
+            setDraft((prev) => ({ ...prev, [key]: { ...prev[key], failureThreshold } }))
+          }
+        />
+        <NumberField
+          label={t("resilienceDegradationThreshold")}
+          value={current.degradationThreshold}
+          min={1}
+          onChange={(degradationThreshold) =>
+            setDraft((prev) => ({ ...prev, [key]: { ...prev[key], degradationThreshold } }))
+          }
+        />
+        <NumberField
+          label={t("resilienceResetTime")}
+          value={current.resetTimeoutMs}
+          min={1000}
+          suffix="ms"
+          onChange={(resetTimeoutMs) =>
+            setDraft((prev) => ({ ...prev, [key]: { ...prev[key], resetTimeoutMs } }))
+          }
+        />
       </ProfileColumn>
     );
   };
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">
-              electrical_services
-            </span>
-            <h2 className="text-sm font-semibold text-text-main">
-              {t("resilienceProviderBreakerTitle")}
-            </h2>
-          </div>
-          <SectionDescription
-            scope={t("resilienceProviderBreakerScope")}
-            trigger={t("resilienceProviderBreakerTrigger")}
-            effect={t("resilienceProviderBreakerEffect")}
-          />
-        </div>
-        <ActionRow
-          editing={editing}
-          saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(draft);
-            setEditing(false);
-          }}
+    <section>
+      <GroupHead title={t("resilienceProviderBreakerTitle")} />
+      <Rows>
+        <SectionIntro>{t("resilienceProviderBreakerDesc")}</SectionIntro>
+        <SectionDescription
+          scope={t("resilienceProviderBreakerScope")}
+          trigger={t("resilienceProviderBreakerTrigger")}
+          effect={t("resilienceProviderBreakerEffect")}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{t("resilienceProviderBreakerDesc")}</p>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {renderProfile("oauth", "OAuth Providers", "lock")}
-        {renderProfile("apikey", "API Key Providers", "key")}
-      </div>
-    </Card>
+        <div className="[&>*+*]:border-t [&>*+*]:border-border">
+          {renderProfile("oauth", t("oauthProviders"), t("oauthProvidersTerm"), "lock")}
+          {renderProfile("apikey", t("apiKeyProviders"), t("apiKeyProvidersTerm"), "key")}
+        </div>
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -606,7 +434,6 @@ function WaitForCooldownCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -614,83 +441,42 @@ function WaitForCooldownCard({
   }, [value]);
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">hourglass_top</span>
-            <h2 className="text-sm font-semibold text-text-main">
-              {t("resilienceWaitForCooldownTitle")}
-            </h2>
-          </div>
-          <SectionDescription
-            scope={t("resilienceWaitForCooldownScope")}
-            trigger={t("resilienceWaitForCooldownTrigger")}
-            effect={t("resilienceWaitForCooldownEffect")}
-          />
-        </div>
-        <ActionRow
-          editing={editing}
-          saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(draft);
-            setEditing(false);
-          }}
+    <section>
+      <GroupHead title={t("resilienceWaitForCooldownTitle")} />
+      <Rows>
+        <SectionIntro>{t("resilienceWaitForCooldownDesc")}</SectionIntro>
+        <SectionDescription
+          scope={t("resilienceWaitForCooldownScope")}
+          trigger={t("resilienceWaitForCooldownTrigger")}
+          effect={t("resilienceWaitForCooldownEffect")}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{t("resilienceWaitForCooldownDesc")}</p>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {editing ? (
-          <>
-            <BooleanField
-              label={t("resilienceEnableServerWait")}
-              description={t("resilienceEnableServerWaitDesc")}
-              checked={draft.enabled}
-              onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
-            />
-            <NumberField
-              label={t("resilienceMaxAttempts")}
-              value={draft.maxRetries}
-              min={0}
-              onChange={(maxRetries) => setDraft((prev) => ({ ...prev, maxRetries }))}
-            />
-            <NumberField
-              label={t("resilienceMaxWaitPerAttempt")}
-              value={draft.maxRetryWaitSec}
-              min={0}
-              suffix="sec"
-              onChange={(maxRetryWaitSec) => setDraft((prev) => ({ ...prev, maxRetryWaitSec }))}
-            />
-          </>
-        ) : (
-          <>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceEnableServerWait")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.enabled ? t("statusEnabled") : t("statusDisabled")}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceMaxAttempts")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">{value.maxRetries}</div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceMaxWaitPerAttempt")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.maxRetryWaitSec}s
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </Card>
+        <BooleanField
+          label={t("resilienceEnableServerWait")}
+          description={t("resilienceEnableServerWaitDesc")}
+          checked={draft.enabled}
+          onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
+        />
+        <NumberField
+          label={t("resilienceMaxAttempts")}
+          value={draft.maxRetries}
+          min={0}
+          onChange={(maxRetries) => setDraft((prev) => ({ ...prev, maxRetries }))}
+        />
+        <NumberField
+          label={t("resilienceMaxWaitPerAttempt")}
+          value={draft.maxRetryWaitSec}
+          min={0}
+          suffix="sec"
+          onChange={(maxRetryWaitSec) => setDraft((prev) => ({ ...prev, maxRetryWaitSec }))}
+        />
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -704,7 +490,6 @@ function ComboCooldownWaitCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -717,98 +502,47 @@ function ComboCooldownWaitCard({
     "For all combo strategies: wait out a short transient cooldown and re-dispatch instead of returning a 429 immediately. Never waits on quota_exhausted.";
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-xl text-text-muted">timer</span>
-          <h2 className="text-sm font-semibold text-text-main">{title}</h2>
-        </div>
-        <ActionRow
-          editing={editing}
-          saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(draft);
-            setEditing(false);
-          }}
+    <section>
+      <GroupHead title={title} />
+      <Rows>
+        <SectionIntro>{desc}</SectionIntro>
+        <BooleanField
+          label={t("resilienceEnableServerWait") || "Enabled"}
+          description={
+            t("resilienceComboCooldownWaitToggleDesc") ||
+            "All combo strategies; never waits on quota_exhausted."
+          }
+          checked={draft.enabled}
+          onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{desc}</p>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {editing ? (
-          <>
-            <BooleanField
-              label={t("resilienceEnableServerWait") || "Enabled"}
-              description={
-                t("resilienceComboCooldownWaitToggleDesc") ||
-                "All combo strategies; never waits on quota_exhausted."
-              }
-              checked={draft.enabled}
-              onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
-            />
-            <NumberField
-              label={t("resilienceComboCooldownMaxWaitMs") || "Max wait per attempt"}
-              value={draft.maxWaitMs}
-              min={0}
-              suffix="ms"
-              onChange={(maxWaitMs) => setDraft((prev) => ({ ...prev, maxWaitMs }))}
-            />
-            <NumberField
-              label={t("resilienceMaxAttempts") || "Max attempts"}
-              value={draft.maxAttempts}
-              min={0}
-              onChange={(maxAttempts) => setDraft((prev) => ({ ...prev, maxAttempts }))}
-            />
-            <NumberField
-              label={t("resilienceComboCooldownBudgetMs") || "Total wait budget"}
-              value={draft.budgetMs}
-              min={0}
-              suffix="ms"
-              onChange={(budgetMs) => setDraft((prev) => ({ ...prev, budgetMs }))}
-            />
-          </>
-        ) : (
-          <>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceEnableServerWait") || "Enabled"}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.enabled ? t("statusEnabled") : t("statusDisabled")}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceComboCooldownMaxWaitMs") || "Max wait per attempt"}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.maxWaitMs)}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceMaxAttempts") || "Max attempts"}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">{value.maxAttempts}</div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceComboCooldownBudgetMs") || "Total wait budget"}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.budgetMs)}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </Card>
+        <NumberField
+          label={t("resilienceComboCooldownMaxWaitMs") || "Max wait per attempt"}
+          value={draft.maxWaitMs}
+          min={0}
+          suffix="ms"
+          onChange={(maxWaitMs) => setDraft((prev) => ({ ...prev, maxWaitMs }))}
+        />
+        <NumberField
+          label={t("resilienceMaxAttempts") || "Max attempts"}
+          value={draft.maxAttempts}
+          min={0}
+          onChange={(maxAttempts) => setDraft((prev) => ({ ...prev, maxAttempts }))}
+        />
+        <NumberField
+          label={t("resilienceComboCooldownBudgetMs") || "Total wait budget"}
+          value={draft.budgetMs}
+          min={0}
+          suffix="ms"
+          onChange={(budgetMs) => setDraft((prev) => ({ ...prev, budgetMs }))}
+        />
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -822,7 +556,6 @@ function QuotaShareConcurrencyLimitCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
 
   useEffect(() => {
@@ -836,52 +569,27 @@ function QuotaShareConcurrencyLimitCard({
     "For quota-share combos only: when a connection sets a Max Concurrent cap, serialize concurrent requests to that subscription account so it is never flooded past its ceiling — excess requests wait in the queue instead of getting a 429. The cap comes from each connection's Max Concurrent field; this switch only enables/disables honoring it.";
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-xl text-text-muted">filter_list</span>
-          <h2 className="text-sm font-semibold text-text-main">{title}</h2>
-        </div>
-        <ActionRow
-          editing={editing}
-          saving={saving}
-          onEdit={() => setEditing(true)}
-          onCancel={() => {
-            setDraft(value);
-            setEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(draft);
-            setEditing(false);
-          }}
+    <section>
+      <GroupHead title={title} />
+      <Rows>
+        <SectionIntro>{desc}</SectionIntro>
+        <BooleanField
+          label={t("resilienceEnableServerWait") || "Enabled"}
+          description={
+            t("resilienceQuotaShareConcurrencyToggleDesc") ||
+            "Quota-share combos only; honors each connection's Max Concurrent cap."
+          }
+          checked={draft.enabled}
+          onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{desc}</p>
-
-      <div className="grid grid-cols-1 gap-3">
-        {editing ? (
-          <BooleanField
-            label={t("resilienceEnableServerWait") || "Enabled"}
-            description={
-              t("resilienceQuotaShareConcurrencyToggleDesc") ||
-              "Quota-share combos only; honors each connection's Max Concurrent cap."
-            }
-            checked={draft.enabled}
-            onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
-          />
-        ) : (
-          <div className="rounded-card border border-border bg-bg-subtle p-4">
-            <div className="text-xs text-text-muted">
-              {t("resilienceEnableServerWait") || "Enabled"}
-            </div>
-            <div className="mt-1 text-sm font-semibold text-text-main">
-              {value.enabled ? t("statusEnabled") : t("statusDisabled")}
-            </div>
-          </div>
-        )}
-      </div>
-    </Card>
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -895,102 +603,52 @@ export function ProviderCooldownCard({
   saving: boolean;
 }) {
   const t = useTranslations("settings");
-  const [editing, setEditing] = useState(value);
-  const [isEditing, setIsEditing] = useState(false);
+  const [draft, setDraft] = useState(value);
 
   useEffect(() => {
-    setEditing(value);
+    setDraft(value);
   }, [value]);
 
   return (
-    <Card className="p-6">
-      <div className="mb-4 flex items-start justify-between gap-4">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-xl text-text-muted">timer</span>
-            <h2 className="text-sm font-semibold text-text-main">
-              {t("resilienceProviderCooldownTitle")}
-            </h2>
-          </div>
-          <SectionDescription
-            scope={t("resilienceProviderCooldownScope")}
-            trigger={t("resilienceProviderCooldownTrigger")}
-            effect={t("resilienceProviderCooldownEffect")}
-          />
-        </div>
-        <ActionRow
-          editing={isEditing}
-          saving={saving}
-          onEdit={() => setIsEditing(true)}
-          onCancel={() => {
-            setEditing(value);
-            setIsEditing(false);
-          }}
-          onSave={async () => {
-            await onSave(editing);
-            setIsEditing(false);
-          }}
+    <section>
+      <GroupHead title={t("resilienceProviderCooldownTitle")} />
+      <Rows>
+        <SectionIntro>{t("resilienceProviderCooldownDesc")}</SectionIntro>
+        <SectionDescription
+          scope={t("resilienceProviderCooldownScope")}
+          trigger={t("resilienceProviderCooldownTrigger")}
+          effect={t("resilienceProviderCooldownEffect")}
         />
-      </div>
-
-      <p className="mb-4 text-sm text-text-muted">{t("resilienceProviderCooldownDesc")}</p>
-
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {isEditing ? (
-          <>
-            <BooleanField
-              label={t("resilienceProviderCooldownEnabled")}
-              description={t("resilienceProviderCooldownEnabledDesc")}
-              checked={editing.enabled}
-              onChange={(enabled) => setEditing((prev) => ({ ...prev, enabled }))}
-            />
-            <NumberField
-              label={t("resilienceProviderCooldownMin")}
-              value={editing.minRetryCooldownMs}
-              min={0}
-              max={300000}
-              suffix="ms"
-              onChange={(minRetryCooldownMs) =>
-                setEditing((prev) => ({ ...prev, minRetryCooldownMs }))
-              }
-            />
-            <NumberField
-              label={t("resilienceProviderCooldownMax")}
-              value={editing.maxRetryCooldownMs}
-              min={0}
-              max={3600000}
-              suffix="ms"
-              onChange={(maxRetryCooldownMs) =>
-                setEditing((prev) => ({ ...prev, maxRetryCooldownMs }))
-              }
-            />
-          </>
-        ) : (
-          <>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">
-                {t("resilienceProviderCooldownEnabled")}
-              </div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {value.enabled ? t("statusEnabled") : t("statusDisabled")}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceProviderCooldownMin")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.minRetryCooldownMs)}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-bg-subtle p-4">
-              <div className="text-xs text-text-muted">{t("resilienceProviderCooldownMax")}</div>
-              <div className="mt-1 text-sm font-semibold text-text-main">
-                {formatMs(value.maxRetryCooldownMs)}
-              </div>
-            </div>
-          </>
-        )}
-      </div>
-    </Card>
+        <BooleanField
+          label={t("resilienceProviderCooldownEnabled")}
+          description={t("resilienceProviderCooldownEnabledDesc")}
+          checked={draft.enabled}
+          onChange={(enabled) => setDraft((prev) => ({ ...prev, enabled }))}
+        />
+        <NumberField
+          label={t("resilienceProviderCooldownMin")}
+          value={draft.minRetryCooldownMs}
+          min={0}
+          max={300000}
+          suffix="ms"
+          onChange={(minRetryCooldownMs) => setDraft((prev) => ({ ...prev, minRetryCooldownMs }))}
+        />
+        <NumberField
+          label={t("resilienceProviderCooldownMax")}
+          value={draft.maxRetryCooldownMs}
+          min={0}
+          max={3600000}
+          suffix="ms"
+          onChange={(maxRetryCooldownMs) => setDraft((prev) => ({ ...prev, maxRetryCooldownMs }))}
+        />
+        <SaveRow
+          dirty={isChanged(draft, value)}
+          saving={saving}
+          onCancel={() => setDraft(value)}
+          onSave={() => onSave(draft)}
+        />
+      </Rows>
+    </section>
   );
 }
 
@@ -1051,7 +709,17 @@ export default function ResilienceTab() {
       if (!response.ok) {
         throw new Error(json?.error?.message || json?.error || `HTTP ${response.status}`);
       }
-      setData(toResilienceResponse(json));
+      const next = toResilienceResponse(json);
+      // Keep the object of every section that did not change, so unsaved edits in another
+      // section are not thrown away by this save.
+      setData((prev) => {
+        if (!prev) return next;
+        const merged = { ...next } as Record<string, unknown>;
+        for (const key of Object.keys(next) as (keyof ResilienceResponse)[]) {
+          if (JSON.stringify(prev[key]) === JSON.stringify(next[key])) merged[key] = prev[key];
+        }
+        return merged as ResilienceResponse;
+      });
       notify.success(tx("savedSuccessfully", "Resilience settings updated."));
     } catch (error) {
       notify.error(
@@ -1067,7 +735,7 @@ export default function ResilienceTab() {
 
   if (loading && !data) {
     return (
-      <Card className="p-6">
+      <Card className="p-4">
         <div className="flex items-center gap-2 text-sm text-text-muted">
           <span className="material-symbols-outlined animate-spin">progress_activity</span>
           {tx("loadingResilience", "Loading resilience settings...")}
@@ -1078,7 +746,7 @@ export default function ResilienceTab() {
 
   if (!data) {
     return (
-      <Card className="p-6">
+      <Card className="p-4">
         <p className="text-sm text-text-muted">
           {tx("failedLoadResilience", "Unable to load resilience settings.")}
         </p>
@@ -1087,7 +755,7 @@ export default function ResilienceTab() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col">
       <AutoDisableCard />
 
       <RequestQueueCard

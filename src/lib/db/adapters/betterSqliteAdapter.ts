@@ -1,6 +1,30 @@
 import type { SqliteAdapter, PreparedStatement, RunResult } from "./types";
 
+// Compiling an SQL text costs more than running it, and the request path runs the same few dozen
+// texts for every request (settings, feature flags, model limits, pricing, usage). The compiled
+// statements are kept per database, the least recently used one leaves first, like the node:sqlite
+// adapter does. A statement that sqlite finds stale after a schema change is compiled again by sqlite.
+const MAX_STMT_CACHE_SIZE = 200;
+
 export function createBetterSqliteAdapter(db: import("better-sqlite3").Database): SqliteAdapter {
+  const stmtCache = new Map<string, import("better-sqlite3").Statement>();
+
+  function getCached(sql: string): import("better-sqlite3").Statement {
+    let stmt = stmtCache.get(sql);
+    if (stmt) {
+      stmtCache.delete(sql);
+      stmtCache.set(sql, stmt);
+      return stmt;
+    }
+    stmt = db.prepare(sql);
+    if (stmtCache.size >= MAX_STMT_CACHE_SIZE) {
+      const oldest = stmtCache.keys().next().value;
+      if (oldest !== undefined) stmtCache.delete(oldest);
+    }
+    stmtCache.set(sql, stmt);
+    return stmt;
+  }
+
   return {
     driver: "better-sqlite3",
 
@@ -13,7 +37,7 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
     },
 
     prepare(sql: string): PreparedStatement {
-      const stmt = db.prepare(sql);
+      const stmt = getCached(sql);
       return {
         run: (...params: unknown[]): RunResult => stmt.run(...params) as unknown as RunResult,
         get: (...params: unknown[]): unknown => stmt.get(...params),
@@ -48,6 +72,7 @@ export function createBetterSqliteAdapter(db: import("better-sqlite3").Database)
     },
 
     close(): void {
+      stmtCache.clear();
       db.close();
     },
 

@@ -47,6 +47,12 @@ export function buildRecoveryHint(
         next_step:
           "This combo has no executable targets in the current account pool. Pick a different combo or reconnect the missing providers.",
       };
+    case "capability_mismatch":
+      return {
+        action: "switch-combo",
+        next_step:
+          "Remove the images or the tools from the request, or add a model to the combo that is marked as able to see images or call tools.",
+      };
     case "context_requirements_exhausted":
       return {
         action: "switch-combo",

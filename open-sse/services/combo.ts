@@ -933,7 +933,10 @@ export async function handleComboChat({
         excluded: [
           ...[...exhaustedProviders].map((p) => ({ provider: p, reason: "exhausted" })),
           ...[...exhaustedConnections].map((c) => ({
-            provider: "unknown",
+            provider:
+              orderedTargets.find((t) => t.connectionId === c)?.provider ||
+              comboAttemptOrder[comboAttemptOrder.length - 1]?.provider ||
+              "unknown",
             reason: `exhausted_connection:${String(c).slice(0, 8)}`,
           })),
         ],

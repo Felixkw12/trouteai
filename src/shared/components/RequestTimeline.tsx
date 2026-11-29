@@ -47,16 +47,16 @@ function computeBarRange(log: TimelineLog, nowMs: number): { startMs: number; en
 
 const MODE_META: Record<ViewMode, { label: string; description: string }> = {
   follow: {
-    label: "Follow",
-    description: "Axis scrolls left, NOW line stays at 75%",
+    label: "Follow live",
+    description: "The time scrolls left and the live line stays near the right",
   },
   live: {
     label: "Now",
-    description: "Jump to current time, NOW line resets to center",
+    description: "Jump to the current time; the live line goes back to the middle",
   },
   pan: {
-    label: "Pan",
-    description: "Drag to explore, background is frozen",
+    label: "Look around",
+    description: "Drag to look at other times; the view stands still",
   },
 };
 
@@ -562,7 +562,7 @@ export default function RequestTimeline({
       {/* Header */}
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-2 border-b border-border shrink-0">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3">
-          <h2 className="text-sm font-semibold text-text-main">Request Timeline</h2>
+          <h2 className="sr-only">Request Timeline</h2>
           <span className="text-xs text-text-muted tabular-nums">
             {visibleLogs.length} visible / {logs.length} total
           </span>
@@ -588,7 +588,7 @@ export default function RequestTimeline({
           </div>
           <button
             onClick={handleReset}
-            title={`Jump to current time, NOW line resets to position ${Math.round(nowLineX)}%`}
+            title="Jump to the current time"
             className="h-7 rounded-control border border-border bg-surface px-2.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
           >
             Reset

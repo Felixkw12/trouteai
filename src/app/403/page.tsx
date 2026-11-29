@@ -12,11 +12,7 @@ export default function ForbiddenStatusPage() {
         "Verify model and budget policies assigned to your API key.",
         "Ask an administrator to grant the required permission scope.",
       ]}
-      primaryAction={{ href: "/forbidden", label: "Open Access Help" }}
-      secondaryAction={{
-        href: "/dashboard/settings?tab=security",
-        label: "Open Security Settings",
-      }}
+      primaryAction={{ href: "/home", label: "Go to Home" }}
     />
   );
 }

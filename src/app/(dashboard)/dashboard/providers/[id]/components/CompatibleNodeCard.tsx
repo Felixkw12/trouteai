@@ -2,7 +2,8 @@
 
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 import { useRouter } from "next/navigation";
-import { Card, Button } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows } from "@/shared/components/easy";
 import ProviderIcon from "@/shared/components/ProviderIcon";
 import { getApiLabel, getApiPath } from "../providerPageHelpers";
 import type { ProviderMessageTranslator } from "../providerPageHelpers";
@@ -45,39 +46,38 @@ export default function CompatibleNodeCard({
   const router = useRouter();
 
   return (
-    <Card>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3">
-          {providerNode.iconUrl && (
-            <ProviderIcon
-              providerId={providerId}
-              src={providerNode.iconUrl}
-              size={32}
-              className="shrink-0 rounded-lg"
-              fallbackText={isCcCompatible ? "CC" : isAnthropicCompatible ? "AC" : "OC"}
-            />
-          )}
-          <div>
-            <h2 className="text-lg font-semibold">
-              {isCcCompatible
-                ? t("ccCompatibleDetailsTitle")
-                : isAnthropicCompatible
-                  ? t("anthropicCompatibleDetails")
-                  : t("openaiCompatibleDetails")}
-            </h2>
-            <p className="text-sm text-text-muted">
-              {getApiLabel(t, isAnthropicProtocolCompatible, providerNode?.apiType)} ·{" "}
-              {(providerNode.baseUrl || "").replace(/\/$/, "")}/
-              {getApiPath(
-                isCcCompatible,
-                isAnthropicCompatible,
-                providerNode?.apiType,
-                providerNode?.chatPath
-              )}
-            </p>
-          </div>
+    <Rows>
+      <div data-easy="row" className="flex items-center gap-3 px-4 py-3">
+        {providerNode.iconUrl && (
+          <ProviderIcon
+            providerId={providerId}
+            src={providerNode.iconUrl}
+            size={32}
+            className="shrink-0 rounded-lg"
+            fallbackText={isCcCompatible ? "CC" : isAnthropicCompatible ? "AC" : "OC"}
+          />
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-[13.5px] font-[550] text-text-main">
+            {isCcCompatible
+              ? t("ccCompatibleDetailsTitle")
+              : isAnthropicCompatible
+                ? t("anthropicCompatibleDetails")
+                : t("openaiCompatibleDetails")}
+          </p>
+          <p className="text-[12.5px] leading-snug text-text-muted [overflow-wrap:anywhere]">
+            {getApiLabel(t, isAnthropicProtocolCompatible, providerNode?.apiType)} ·{" "}
+            {(providerNode.baseUrl || "").replace(/\/$/, "")}/
+            {getApiPath(
+              isCcCompatible,
+              isAnthropicCompatible,
+              providerNode?.apiType,
+              providerNode?.chatPath
+            )}
+          </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+      </div>
+      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
           <Button size="sm" icon="add" onClick={() => gateConnectionFlow(openApiKeyAddFlow)}>
             {t("add")}
           </Button>
@@ -122,10 +122,9 @@ export default function CompatibleNodeCard({
           >
             {t("delete")}
           </Button>
-        </div>
       </div>
       {isCcCompatible && (
-        <div className="mb-4 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-sm text-text-muted">
+        <div className="m-3 rounded-lg border border-warning/25 bg-warning/10 px-3 py-2 text-sm text-text-muted">
           <div className="flex items-start gap-2">
             <span className="material-symbols-outlined mt-0.5 text-[18px] text-warning">
               warning
@@ -134,6 +133,6 @@ export default function CompatibleNodeCard({
           </div>
         </div>
       )}
-    </Card>
+    </Rows>
   );
 }

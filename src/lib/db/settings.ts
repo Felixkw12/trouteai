@@ -12,8 +12,7 @@ import { getComboModelProvider as getComboEntryProvider } from "@/lib/combos/ste
 import { requestBodyLimitMbFromEnv } from "@/shared/constants/bodySize";
 import { DEFAULT_RESPONSES_PREVIOUS_RESPONSE_ID_MODE } from "@/shared/constants/responsesPreviousResponseId";
 import {
-  DEFAULT_SIDEBAR_PRESET_ID,
-  getSidebarPresetHiddenItems,
+  isUntouchedMinimalMenu,
 } from "@/shared/constants/sidebarVisibility";
 import { type JsonRecord, toRecord } from "./settings/shared";
 import { resolveNoAuthSharedProviderProxy } from "./settings/noAuthProxyFallback";
@@ -142,28 +141,13 @@ function applySessionAffinityLegacyFallback(settings: Record<string, unknown>): 
   }
 }
 
-/** Sidebar layout keys saved by Settings → Sidebar besides `hiddenSidebarItems`. */
-const SIDEBAR_LAYOUT_SETTING_KEYS = [
-  "hiddenSidebarGroupLabels",
-  "sidebarSectionOrder",
-  "sidebarItemOrder",
-  "sidebarActivePreset",
-];
-
 /**
- * Fresh installs default to the simple ("minimal") sidebar. Installs that saved a sidebar
- * layout before that default existed keep the full menu they had: reordering sections or
- * hiding group labels never stored `hiddenSidebarItems`, which used to default to [].
+ * Every page is shown unless a person chose otherwise on the Menu page. The list that versions
+ * 1.0.12 and 1.0.13 stored for an install that never chose (the minimal list) is no choice.
  */
-function applySidebarLayoutLegacyDefault(
-  settings: Record<string, unknown>,
-  rows: readonly unknown[]
-): void {
-  const savedKeys = new Set<unknown>(rows.map((row) => toRecord(row).key));
-  if (savedKeys.has("hiddenSidebarItems")) return;
-  if (!SIDEBAR_LAYOUT_SETTING_KEYS.some((key) => savedKeys.has(key))) return;
+function applySidebarLayoutLegacyDefault(settings: Record<string, unknown>): void {
+  if (!isUntouchedMinimalMenu(settings.hiddenSidebarItems, settings.sidebarChoiceMade)) return;
   settings.hiddenSidebarItems = [];
-  if (!savedKeys.has("sidebarActivePreset")) settings.sidebarActivePreset = null;
 }
 
 export async function getSettings() {
@@ -193,12 +177,11 @@ export async function getSettings() {
     oidcScopes: ["openid", "profile", "email"],
     oidcRedirectPath: "/api/auth/oidc/callback",
     oidcAllowedSubjects: [], // optional sub or email whitelist
-    // Simple menu by default (see applySidebarLayoutLegacyDefault for pre-existing layouts).
-    hiddenSidebarItems: getSidebarPresetHiddenItems(DEFAULT_SIDEBAR_PRESET_ID),
+    // Every page by default (see applySidebarLayoutLegacyDefault for pre-existing layouts).
+    hiddenSidebarItems: [],
     hiddenSidebarGroupLabels: [],
     sidebarSectionOrder: [],
     sidebarItemOrder: {},
-    sidebarActivePreset: DEFAULT_SIDEBAR_PRESET_ID,
     hideEndpointCloudflaredTunnel: false,
     hideEndpointTailscaleFunnel: false,
     hideEndpointNgrokTunnel: false,
@@ -281,7 +264,7 @@ export async function getSettings() {
     settings.oidcClientSecret = decrypt(settings.oidcClientSecret) ?? "";
   }
   applySessionAffinityLegacyFallback(settings);
-  applySidebarLayoutLegacyDefault(settings, rows);
+  applySidebarLayoutLegacyDefault(settings);
 
   // Auto-complete onboarding for pre-configured deployments (Docker/VM)
   // If INITIAL_PASSWORD is set via env, this is a headless deploy — skip the wizard

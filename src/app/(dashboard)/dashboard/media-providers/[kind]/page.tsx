@@ -41,14 +41,8 @@ export default async function MediaProviderKindPage({ params }: PageProps) {
     return resolveProviderServiceKinds(entry.id, entry.serviceKinds).includes(validKind);
   });
 
-  const kindLabel = t(`kinds.${validKind}`);
-
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-xl font-semibold tracking-tight text-text-main">{kindLabel}</h1>
-      </div>
-
       <MediaProviderKindNav activeKind={validKind} />
 
       {matchingProviders.length === 0 ? (
@@ -71,12 +65,12 @@ export default async function MediaProviderKindPage({ params }: PageProps) {
                 href={`/dashboard/media-providers/${validKind}/${p.id}`}
                 className="group rounded-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
-                <div className="rounded-card border border-border bg-surface p-3 hover:bg-surface-2/40 hover:border-text-muted/30 transition-colors cursor-pointer h-full flex flex-col gap-2">
+                <div className="rounded-card border border-border bg-surface p-3 hover:bg-surface-2/40 hover:border-text-muted/30 transition-colors cursor-pointer h-full min-h-11 flex flex-col gap-2">
                   <div className="flex items-center gap-2">
                     <div className="size-7 rounded-control border border-border bg-surface-2 flex items-center justify-center shrink-0">
                       <ProviderIcon providerId={p.id} size={20} type="color" />
                     </div>
-                    <span className="text-sm font-medium text-text-main truncate" title={p.name}>
+                    <span className="min-w-0 break-words text-sm font-medium leading-snug text-text-main" title={p.name}>
                       {p.name}
                     </span>
                   </div>

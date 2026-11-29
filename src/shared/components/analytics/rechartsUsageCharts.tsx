@@ -26,7 +26,7 @@ export function DailyTrendChart({ dailyTrend }) {
     return (
       <Card className="p-4">
         <h3 className="text-sm font-semibold text-text-main mb-3">
-          {t("chartModelUsageOverTime")}
+          {t("chartDailyUsage")}
         </h3>
         <div className="text-center text-text-muted text-sm py-8">{t("chartNoData")}</div>
       </Card>
@@ -48,7 +48,7 @@ function DailyTrendChartBody({ chartData, hasCost }) {
 
   return (
     <Card className="p-4 flex-1">
-      <h3 className="text-sm font-semibold text-text-main mb-3">{t("chartModelUsageOverTime")}</h3>
+      <h3 className="text-sm font-semibold text-text-main mb-3">{t("chartDailyUsage")}</h3>
       <ResponsiveContainer width="100%" height={140}>
         <ComposedChart
           data={chartData}

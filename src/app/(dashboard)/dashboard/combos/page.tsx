@@ -7,7 +7,6 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import Button from "@/shared/components/Button";
 import Card from "@/shared/components/Card";
-import Collapsible from "@/shared/components/Collapsible";
 import { CardSkeleton } from "@/shared/components/Loading";
 import Input from "@/shared/components/Input";
 import Modal from "@/shared/components/Modal";
@@ -56,6 +55,8 @@ import {
 } from "@/lib/combos/intelligentRouting";
 import { resolveServerErrorMessage } from "@/lib/api/serverErrorMessage";
 import { useTranslations } from "next-intl";
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
+import { COMBO_BUTTONS } from "@/shared/constants/pageTabs";
 
 const ModelSelectModal = dynamic(() => import("@/shared/components/ModelSelectModal"), {
   ssr: false,
@@ -742,6 +743,7 @@ function formatComboEntryDisplay(
 export default function CombosPage() {
   const t = useTranslations("combos");
   const tc = useTranslations("common");
+  const te = useTranslations("easy");
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -1115,14 +1117,43 @@ export default function CombosPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">{t("title")}</h1>
-        {combos.length > 0 && (
+      {combos.length > 0 && (
+        <PagePrimary>
           <Button icon="add" onClick={() => setShowCreateModal(true)} data-testid="combos-new">
             {getI18nOrFallback(t, "newCombo", "New combo")}
           </Button>
-        )}
+        </PagePrimary>
+      )}
+
+      <div className="grid grid-cols-3 gap-2" data-testid="combos-buttons">
+        {COMBO_BUTTONS.map((button) => (
+          <Link
+            key={button.id}
+            href={button.href}
+            prefetch={false}
+            className="inline-flex min-h-11 items-center justify-center gap-1 rounded-control border border-border-strong bg-surface px-1.5 text-[12.5px] font-semibold text-text-main hover:bg-surface-2 wide:justify-start wide:px-3.5 wide:text-sm"
+          >
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+              {button.icon}
+            </span>
+            <span className="truncate">{te(button.labelKey)}</span>
+          </Link>
+        ))}
       </div>
+
+      <Card padding="sm" data-testid="combos-only-models">
+        <Toggle
+          checked={modelsCombosOnly}
+          disabled={savingCombosOnly}
+          onChange={handleToggleCombosOnly}
+          label={getI18nOrFallback(t, "combosOnlyLabel", "Only combos as models")}
+          description={getI18nOrFallback(
+            t,
+            "combosOnlyDescription",
+            "When on, the model list your apps get (/v1/models) shows only your combos."
+          )}
+        />
+      </Card>
 
       {recentlyCreatedCombo && (
         <Card padding="sm" className="border border-success/20 bg-success/[0.04]">
@@ -1165,6 +1196,58 @@ export default function CombosPage() {
           </div>
         </Card>
       )}
+      {combos.length > 0 && (
+        <div
+          className="flex max-w-full flex-nowrap items-center gap-1 overflow-x-auto overscroll-x-contain rounded-card border border-border bg-surface-2/50 p-1"
+          data-testid="combos-filters"
+        >
+          {[
+            {
+              id: "all",
+              icon: "layers",
+              label: getI18nOrFallback(t, "filterAll", "All"),
+              count: combos.length,
+            },
+            {
+              id: "intelligent",
+              icon: "auto_awesome",
+              label: getI18nOrFallback(t, "filterIntelligent", "Intelligent"),
+              count: combos.filter(
+                (combo) => getStrategyCategory(combo?.strategy) === "intelligent"
+              ).length,
+            },
+            {
+              id: "deterministic",
+              icon: "sort",
+              label: getI18nOrFallback(t, "filterDeterministic", "Deterministic"),
+              count: combos.filter(
+                (combo) => getStrategyCategory(combo?.strategy) === "deterministic"
+              ).length,
+            },
+          ].map((tab) => {
+            const isActive = activeFilter === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => handleFilterChange(tab.id)}
+                className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm transition-all sm:gap-2 sm:px-3 ${
+                  isActive
+                    ? "border border-primary/20 bg-primary/10 text-primary-text"
+                    : "border border-transparent text-text-muted hover:bg-surface-2 hover:text-text-main"
+                }`}
+              >
+                <span className="material-symbols-outlined hidden text-[16px] sm:inline">{tab.icon}</span>
+                <span>{tab.label}</span>
+                <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] text-text-muted">
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {activeFilter === "intelligent" && selectedIntelligentCombo && (
         <IntelligentComboPanel
           t={t}
@@ -1295,95 +1378,7 @@ export default function CombosPage() {
         </div>
       )}
 
-      {/* Everything that is not the list of combos waits in one closed fold. */}
-      <Collapsible
-        title={getI18nOrFallback(t, "moreFold", "More")}
-        variant="inline"
-        className="[&_button]:min-h-11"
-      >
-        <div className="flex flex-col gap-4" data-testid="combos-more">
-          {combos.length > 0 && (
-            <div className="flex flex-wrap items-center gap-2 rounded-card border border-border bg-surface-2/50 p-1">
-              {[
-                {
-                  id: "all",
-                  icon: "layers",
-                  label: getI18nOrFallback(t, "filterAll", "All"),
-                  count: combos.length,
-                },
-                {
-                  id: "intelligent",
-                  icon: "auto_awesome",
-                  label: getI18nOrFallback(t, "filterIntelligent", "Intelligent"),
-                  count: combos.filter(
-                    (combo) => getStrategyCategory(combo?.strategy) === "intelligent"
-                  ).length,
-                },
-                {
-                  id: "deterministic",
-                  icon: "sort",
-                  label: getI18nOrFallback(t, "filterDeterministic", "Deterministic"),
-                  count: combos.filter(
-                    (combo) => getStrategyCategory(combo?.strategy) === "deterministic"
-                  ).length,
-                },
-              ].map((tab) => {
-                const isActive = activeFilter === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => handleFilterChange(tab.id)}
-                    className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm transition-all ${
-                      isActive
-                        ? "border border-primary/20 bg-primary/10 text-primary-text"
-                        : "border border-transparent text-text-muted hover:bg-surface-2 hover:text-text-main"
-                    }`}
-                  >
-                    <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
-                    <span>{tab.label}</span>
-                    <span className="rounded-full bg-surface-2 px-1.5 py-0.5 text-[11px] text-text-muted">
-                      {tab.count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <Toggle
-            checked={modelsCombosOnly}
-            disabled={savingCombosOnly}
-            onChange={handleToggleCombosOnly}
-            label={getI18nOrFallback(t, "combosOnlyLabel", "Only combos as models")}
-            description={getI18nOrFallback(
-              t,
-              "combosOnlyDescription",
-              "When on, the model list your apps get (/v1/models) shows only your combos."
-            )}
-          />
-          <AutoComboCatalog />
-          <div className="flex flex-wrap gap-2">
-            <Link
-              href="/dashboard/combos/live"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-text-main hover:bg-surface-2"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                monitoring
-              </span>
-              {getI18nOrFallback(t, "liveViewLink", "Live view")}
-            </Link>
-            <Link
-              href="/dashboard/combos/playground"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm text-text-main hover:bg-surface-2"
-            >
-              <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-                route
-              </span>
-              {getI18nOrFallback(t, "tryRouteLink", "Try a route")}
-            </Link>
-          </div>
-        </div>
-      </Collapsible>
+      <AutoComboCatalog />
 
       {testResults && (
         <Modal
@@ -1783,83 +1778,42 @@ function ComboCardInner({
               onChange={onToggle}
               title={isDisabled ? t("enableCombo") : t("disableCombo")}
             />
-            <span className="text-[10px] text-text-muted md:hidden">
-              {isDisabled ? "Disabled" : "Active"}
-            </span>
+            <span className="text-xs text-text-muted">{isDisabled ? "Off" : "Active"}</span>
           </div>
-          <button
-            type="button"
-            onClick={() => setActionsOpen((v) => !v)}
-            aria-expanded={actionsOpen}
-            aria-label={getI18nOrFallback(t, "moreActions", "More actions")}
-            data-testid={`combo-more-${combo.id}`}
-            className="md:hidden inline-flex size-11 items-center justify-center rounded-lg text-text-muted hover:bg-surface-2 hover:text-primary-text transition-colors"
-          >
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              more_horiz
-            </span>
-          </button>
-          <div className="hidden md:flex items-center gap-1.5 transition-opacity">
-            {compressionEnabled && (
-              <ComboCompressionModeSelect
-                combo={combo}
-                title={t("compressionOverride")}
-                className="text-xs py-1 px-2 rounded border border-border bg-surface text-text-main focus:border-primary focus:outline-none transition-colors disabled:opacity-50 max-w-[130px] md:max-w-none"
-              />
-            )}
-            <Link
-              href={`/dashboard/combos/${combo.id}`}
-              onClick={(e) => e.stopPropagation()}
-              className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary-text transition-colors"
-              title={getI18nOrFallback(t, "controlCenter", "Control Center")}
-            >
-              <span className="material-symbols-outlined text-[16px]">monitoring</span>
-            </Link>
+          <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={onTest}
               disabled={testing}
-              className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-success transition-colors"
-              title={t("testCombo")}
+              data-testid={`combo-test-${combo.id}`}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-border px-3 text-sm text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
             >
               <span
-                className={`material-symbols-outlined text-[16px] ${testing ? "animate-spin" : ""}`}
+                className={`material-symbols-outlined text-[18px] ${testing ? "animate-spin" : ""}`}
+                aria-hidden="true"
               >
                 {testing ? "progress_activity" : "play_arrow"}
               </span>
+              {t("testCombo")}
             </button>
             <button
-              onClick={onDuplicate}
-              className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary-text transition-colors"
-              title={t("duplicate")}
+              type="button"
+              onClick={() => setActionsOpen((v) => !v)}
+              aria-expanded={actionsOpen}
+              aria-label={getI18nOrFallback(t, "moreActions", "More actions")}
+              data-testid={`combo-more-${combo.id}`}
+              className="inline-flex size-11 items-center justify-center rounded-lg text-text-muted hover:bg-surface-2 hover:text-primary-text transition-colors"
             >
-              <span className="material-symbols-outlined text-[16px]">content_copy</span>
-            </button>
-            <button
-              onClick={onProxy}
-              className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary-text transition-colors"
-              title={t("proxyConfig")}
-            >
-              <span className="material-symbols-outlined text-[16px]">vpn_lock</span>
-            </button>
-            <button
-              onClick={onEdit}
-              className="p-1.5 hover:bg-surface-2 rounded text-text-muted hover:text-primary-text transition-colors"
-              title={tc("edit")}
-            >
-              <span className="material-symbols-outlined text-[16px]">edit</span>
-            </button>
-            <button
-              onClick={onDelete}
-              className="p-1.5 hover:bg-error/10 rounded text-error transition-colors"
-              title={tc("delete")}
-            >
-              <span className="material-symbols-outlined text-[16px]">delete</span>
+              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                more_horiz
+              </span>
             </button>
           </div>
         </div>
-        {actionsOpen && (
+      </div>
+      {actionsOpen && (
           <div
-            className="md:hidden grid grid-cols-2 gap-2 pt-2"
+            className="grid grid-cols-2 gap-2 pt-2 md:grid-cols-3"
             data-testid={`combo-actions-${combo.id}`}
           >
             {compressionEnabled && (
@@ -1924,7 +1878,6 @@ function ComboCardInner({
             </Link>
           </div>
         )}
-      </div>
     </Card>
   );
 }
@@ -2050,6 +2003,7 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, combo
 
   const t = useTranslations("combos");
   const tc = useTranslations("common");
+  const tTerm = useTranslations("strategyTerms");
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const notify = useNotificationStore();
   const isExpertMode = normalizeComboConfigMode(comboConfigMode) === "expert";
@@ -3186,6 +3140,13 @@ function ComboFormModal({ isOpen, combo, onClose, onSave, activeProviders, combo
                         {s.icon}
                       </span>
                       {getStrategyLabel(t, s.value)}
+                      {typeof tTerm.has === "function" &&
+                      tTerm.has(s.value) &&
+                      tTerm(s.value).toLowerCase() !== getStrategyLabel(t, s.value).toLowerCase() ? (
+                        <span className="block text-[10px] font-normal leading-tight opacity-70">
+                          {tTerm(s.value)}
+                        </span>
+                      ) : null}
                     </button>
                   ))}
                 </div>

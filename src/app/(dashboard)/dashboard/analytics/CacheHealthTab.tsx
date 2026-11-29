@@ -55,6 +55,13 @@ function text(t: Translator, key: string, fallback: string) {
 const compact = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 0 });
 const pct = (n: number) => `${(n * 100).toFixed(1)}%`;
 
+const VERDICT_WORDS: Record<string, string> = {
+  healthy: "good",
+  degraded: "so-so",
+  thrash: "poor",
+  "no-data": "no data",
+};
+
 function verdictVariant(v: CacheHealthVerdict) {
   if (v === "thrash") return "error" as const;
   if (v === "degraded") return "warning" as const;
@@ -106,7 +113,7 @@ export default function CacheHealthTab() {
     return (
       <Card>
         <p className="text-sm text-text-muted">
-          {text(t, "cacheHealthLoadError", "Could not load the prompt-cache summary.")}
+          {text(t, "cacheHealthLoadError", "Could not load the saved-copy summary.")}
         </p>
       </Card>
     );
@@ -119,10 +126,10 @@ export default function CacheHealthTab() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <h2 className="text-xl font-semibold tracking-tight text-text-main">
-            {text(t, "cacheHealthTitle", "Prompt cache health")}
+            {text(t, "cacheHealthTitle", "How well the saved copy is reused")}
           </h2>
           <Badge variant={verdictVariant(data.verdict)}>
-            {text(t, `cacheHealthVerdict.${data.verdict}`, data.verdict)}
+            {text(t, `cacheHealthVerdict.${data.verdict}`, VERDICT_WORDS[data.verdict] ?? data.verdict)}
           </Badge>
         </div>
         <TimeRangeSelector value={range} onChange={setRange} />
@@ -132,16 +139,16 @@ export default function CacheHealthTab() {
         {text(
           t,
           "cacheHealthIntro",
-          "A warm loop writes the prefix once and then only pays the delta. When a few calls " +
-            "carry most of the writes, the prefix is being rebuilt — usually because the client " +
-            "rewrote its history or alternates between two request shapes."
+          "When it goes well, the start of a chat is saved once and after that only the new part " +
+            "is paid for. If a few requests account for most of the saving, the saved start is being " +
+            "made again and again. This usually happens when the app rewrites the earlier part of the chat."
         )}
       </p>
 
       {!hasData ? (
         <Card>
           <p className="text-sm text-text-muted">
-            {text(t, "cacheHealthEmpty", "No calls with cache accounting in this window.")}
+            {text(t, "cacheHealthEmpty", "No request in this period reported the saved copy.")}
           </p>
         </Card>
       ) : (
@@ -149,24 +156,24 @@ export default function CacheHealthTab() {
           <Card>
             <div className="grid grid-cols-2 gap-6 md:grid-cols-4">
               <Metric
-                label={text(t, "cacheHealthRatio", "Write / read")}
+                label={text(t, "cacheHealthRatio", "Saved / reused")}
                 value={data.writeReadRatio.toFixed(2)}
-                hint={text(t, "cacheHealthRatioHint", "below 0.20 is a warm loop")}
+                hint={text(t, "cacheHealthRatioHint", "below 0.20 is good")}
               />
               <Metric
-                label={text(t, "cacheHealthRead", "Tokens read")}
+                label={text(t, "cacheHealthRead", "Tokens reused")}
                 value={compact(data.cacheReadTotal)}
               />
               <Metric
-                label={text(t, "cacheHealthWrite", "Tokens written")}
+                label={text(t, "cacheHealthWrite", "Tokens saved")}
                 value={compact(data.cacheWriteTotal)}
               />
               <Metric
-                label={text(t, "cacheHealthCalls", "Calls")}
+                label={text(t, "cacheHealthCalls", "Requests")}
                 value={compact(data.totalCalls)}
                 hint={
                   data.truncated
-                    ? text(t, "cacheHealthTruncated", "newest 5000 only")
+                    ? text(t, "cacheHealthTruncated", "only the newest 5000")
                     : `${compact(data.warmCalls)} warm · ${compact(data.coldCalls)} cold`
                 }
               />
@@ -178,19 +185,19 @@ export default function CacheHealthTab() {
             <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h3 className="text-sm font-semibold text-text-main">
-                  {text(t, "cacheHealthConcentration", "Where the writes are concentrated")}
+                  {text(t, "cacheHealthConcentration", "Which requests save the most")}
                 </h3>
                 <span className="text-xs text-text-muted">
-                  {text(t, "cacheHealthThreshold", "outlier above")}{" "}
+                  {text(t, "cacheHealthThreshold", "large when above")}{" "}
                   {compact(data.heavyWriteThreshold)} {text(t, "cacheHealthTokens", "tokens")}
                 </span>
               </div>
               <p className="text-sm text-text-main">
                 <strong>{pct(data.heavyWriteCallShare)}</strong>{" "}
-                {text(t, "cacheHealthOfCalls", "of the calls carry")}{" "}
+                {text(t, "cacheHealthOfCalls", "of the requests carry")}{" "}
                 <strong>{pct(data.heavyWriteTokenShare)}</strong>{" "}
-                {text(t, "cacheHealthOfWrites", "of all written tokens")} (
-                {compact(data.heavyWriteCalls)} {text(t, "cacheHealthCallsLower", "calls")}).
+                {text(t, "cacheHealthOfWrites", "of all tokens saved")} (
+                {compact(data.heavyWriteCalls)} {text(t, "cacheHealthCallsLower", "requests")}).
               </p>
               <div className="h-2 w-full overflow-hidden rounded-full bg-bg-subtle">
                 <div
@@ -202,17 +209,17 @@ export default function CacheHealthTab() {
                 />
               </div>
               <div className="grid grid-cols-2 gap-4 pt-1 md:grid-cols-4">
-                <Metric label="p50" value={compact(data.writeP50)} />
-                <Metric label="p90" value={compact(data.writeP90)} />
-                <Metric label="p99" value={compact(data.writeP99)} />
-                <Metric label="max" value={compact(data.writeMax)} />
+                <Metric label="Typical (p50)" value={compact(data.writeP50)} />
+                <Metric label="Large (p90)" value={compact(data.writeP90)} />
+                <Metric label="Very large (p99)" value={compact(data.writeP99)} />
+                <Metric label="Largest" value={compact(data.writeMax)} />
               </div>
             </div>
           </Card>
 
           <Card>
             <h3 className="mb-3 text-sm font-semibold text-text-main">
-              {text(t, "cacheHealthByModel", "By model (worst ratio first)")}
+              {text(t, "cacheHealthByModel", "By model (the worst first)")}
             </h3>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[560px] text-sm">
@@ -222,17 +229,17 @@ export default function CacheHealthTab() {
                       {text(t, "cacheHealthModel", "Model")}
                     </th>
                     <th className="pb-2 pr-4 text-right font-medium">
-                      {text(t, "cacheHealthCalls", "Calls")}
+                      {text(t, "cacheHealthCalls", "Requests")}
                     </th>
                     <th className="pb-2 pr-4 text-right font-medium">
-                      {text(t, "cacheHealthRead", "Read")}
+                      {text(t, "cacheHealthRead", "Reused")}
                     </th>
                     <th className="pb-2 pr-4 text-right font-medium">
-                      {text(t, "cacheHealthWrite", "Written")}
+                      {text(t, "cacheHealthWrite", "Saved")}
                     </th>
                     <th className="pb-2 pr-4 text-right font-medium">W/R</th>
                     <th className="pb-2 text-right font-medium">
-                      {text(t, "cacheHealthHeavy", "Heavy")}
+                      {text(t, "cacheHealthHeavy", "Large")}
                     </th>
                   </tr>
                 </thead>

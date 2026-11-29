@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect } from "react";
 import { useTranslations } from "next-intl";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
 import { maskEmailLikeValue } from "@/shared/utils/maskEmail";
-import Card from "@/shared/components/Card";
+import { Fold, GroupHead } from "@/shared/components/easy";
 import {
   quotaModelName,
   quotaGroupSlug,
@@ -277,58 +277,52 @@ export default function QuotaEndpointsCard({
   const hasData = groups.length > 0 && pools.length > 0;
 
   return (
-    <Card padding="sm">
-      {/* Header row */}
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <div className="flex items-start gap-2">
-          <span className="material-symbols-outlined text-[18px] text-text-muted shrink-0 mt-0.5">
-            api
-          </span>
-          <div>
-            <span className="text-sm font-semibold text-text-main">{t("endpointsTitle")}</span>
-            <p className="text-xs text-text-muted mt-0.5 max-w-lg">{t("endpointsHint")}</p>
-          </div>
-        </div>
+    <section>
+      <GroupHead title={t("endpointsTitle")} />
+      <p className="mb-2.5 max-w-lg text-xs text-text-muted">{t("endpointsHint")}</p>
 
-        {/* Key preview selector + collapse toggle */}
-        <div className="flex items-center gap-2 shrink-0">
-          {apiKeys.length > 0 && (
-            <>
-              <label className="text-xs text-text-muted whitespace-nowrap">
-                {t("previewForKey")}
-              </label>
-              <select
-                value={selectedKeyId}
-                onChange={(e) => void handleKeyChange(e.target.value)}
-                className="px-2 py-1 rounded border border-border bg-bg-base text-xs text-text-main min-w-[140px]"
-              >
-                <option value="">{t("previewKeyNone")}</option>
-                {apiKeys.map((k) => (
-                  <option key={k.id} value={k.id}>
-                    {keyLabel(k)}
-                  </option>
-                ))}
-              </select>
-            </>
-          )}
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            title={collapsed ? t("endpointsExpand") : t("endpointsCollapse")}
-            aria-label={collapsed ? t("endpointsExpand") : t("endpointsCollapse")}
-            className="p-1 rounded hover:bg-black/5 dark:hover:bg-white/5 text-text-muted hover:text-text-main transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">
-              {collapsed ? "expand_more" : "expand_less"}
-            </span>
-          </button>
-        </div>
+      {/* Key preview selector + collapse toggle */}
+      <div className="flex flex-wrap items-center gap-2">
+        {apiKeys.length > 0 && (
+          <>
+            <label htmlFor="quota-preview-key" className="text-xs font-semibold text-text-muted">
+              {t("previewForKey")}
+            </label>
+            <select
+              id="quota-preview-key"
+              value={selectedKeyId}
+              onChange={(e) => void handleKeyChange(e.target.value)}
+              className="min-h-[var(--tap)] min-w-0 max-w-full flex-1 rounded-control border border-border-strong bg-surface px-3 text-sm text-text-main wide:flex-none"
+            >
+              <option value="">{t("previewKeyNone")}</option>
+              {apiKeys.map((k) => (
+                <option key={k.id} value={k.id}>
+                  {keyLabel(k)}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => setCollapsed((c) => !c)}
+          title={collapsed ? t("endpointsExpand") : t("endpointsCollapse")}
+          aria-label={collapsed ? t("endpointsExpand") : t("endpointsCollapse")}
+          aria-expanded={!collapsed}
+          className="ml-auto inline-flex min-h-[var(--tap)] min-w-[var(--tap)] cursor-pointer items-center justify-center rounded-control text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
+        >
+          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+            {collapsed ? "expand_more" : "expand_less"}
+          </span>
+        </button>
       </div>
 
       {!collapsed && (
         <>
-          {/* Base URL line(s) */}
-          <div className="mt-3 rounded-md bg-bg-subtle/50 border border-border/40 px-3 py-2 space-y-1">
+          {/* Base URL line(s): a developer detail, in a titled fold */}
+          <Fold title={t("endpointsDevTitle")}>
+          <div>
+          <div className="rounded-md bg-bg-subtle/50 border border-border/40 px-3 py-2 space-y-1 overflow-x-auto">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-xs font-medium text-text-muted shrink-0">
                 {t("endpointsBaseUrl")}
@@ -379,6 +373,8 @@ export default function QuotaEndpointsCard({
               </div>
             )}
           </div>
+          </div>
+          </Fold>
 
           {/* Model listing */}
           <div className="mt-3">
@@ -441,16 +437,12 @@ export default function QuotaEndpointsCard({
             ) : (
               // No pools yet — show the format placeholder
               <div className="text-xs text-text-muted italic">
-                <code className="font-mono text-[11px]">
-                  qtSd/&lt;groupSlug&gt;/&lt;provider&gt;/&lt;model&gt;
-                </code>
-                {" — "}
                 {t("emptyDescription")}
               </div>
             )}
           </div>
         </>
       )}
-    </Card>
+    </section>
   );
 }

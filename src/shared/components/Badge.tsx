@@ -4,17 +4,17 @@ import { cn } from "@/shared/utils/cn";
 
 const variants = {
   default: "bg-surface-2 text-text-muted",
-  primary: "bg-primary/10 text-primary-text",
-  success: "bg-success/10 text-success",
-  warning: "bg-warning/10 text-warning",
-  error: "bg-error/10 text-error",
-  info: "bg-info/10 text-info",
+  primary: "bg-primary-soft text-primary-text",
+  success: "bg-success-soft text-success-text",
+  warning: "bg-warning-soft text-warning-text",
+  error: "bg-error-soft text-error-text",
+  info: "bg-info-soft text-info-text",
 };
 
 const sizes = {
   sm: "h-[18px] px-1.5 text-[10px]",
   md: "h-5 px-2 text-[11px]",
-  lg: "h-6 px-2.5 text-xs",
+  lg: "h-6 px-3 text-xs",
 };
 
 interface BadgeProps {
@@ -37,7 +37,7 @@ export default function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full font-medium whitespace-nowrap leading-none",
+        "inline-flex items-center gap-1 rounded-full font-bold whitespace-nowrap leading-none",
         variants[variant],
         sizes[size],
         className

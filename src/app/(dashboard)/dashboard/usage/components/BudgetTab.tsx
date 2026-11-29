@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Card, Button, Input, EmptyState } from "@/shared/components";
+import { Button, Checkbox, Input, EmptyState } from "@/shared/components";
+import { Stat, StatGrid } from "@/shared/components/easy";
 import { useNotificationStore } from "@/store/notificationStore";
 import { compareTr, matchesSearch } from "@/shared/utils/turkishText";
 // ────────────────────────────────────────────────────────────────────────────
@@ -457,24 +458,15 @@ export default function BudgetTab() {
   return (
     <div className="flex flex-col gap-4">
       {/* Hero KPIs */}
-      <Card className="p-5">
-        <div className="flex items-start justify-between gap-3 mb-4">
-          <div>
-            <h2 className="text-xl font-bold flex items-center gap-2">
-              <span className="material-symbols-outlined text-[22px] text-primary">
-                account_balance_wallet
-              </span>
-              {t("budgetPageTitle")}
-            </h2>
-            <p className="text-text-muted text-xs mt-0.5">{t("budgetPageDescription")}</p>
-          </div>
+      <div>
+        <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-3">
+          <p className="min-w-0 flex-1 text-text-muted text-xs">{t("budgetPageDescription")}</p>
           <span className="text-[11px] text-text-muted">
-            {t("budgetTemplateStorageHint", { count: templates.length })}{" "}
-            <code className="text-text-main">{LS_TEMPLATES}</code>
+            {t("budgetTemplateStorageHint", { count: templates.length })}
           </span>
         </div>
 
-        <div className="grid grid-cols-2 lg:grid-cols-6 gap-2">
+        <StatGrid wideCols={6}>
           <KpiBlock label={t("budgetKpiToday")} value={formatCurrency(stats.today)} />
           <KpiBlock label={t("budgetKpiThisMonth")} value={formatCurrency(stats.month)} />
           <KpiBlock
@@ -498,8 +490,8 @@ export default function BudgetTab() {
             label={t("budgetKpiActiveKeys")}
             value={`${stats.counts.active} / ${rows.length}`}
           />
-        </div>
-      </Card>
+        </StatGrid>
+      </div>
 
       {/* Filters + Templates */}
       <div className="flex flex-col gap-2">
@@ -594,26 +586,19 @@ export default function BudgetTab() {
       {/* Multi-key table */}
       <div className="rounded-card border border-border overflow-hidden bg-surface">
         <div
-          className="items-center px-3 py-2 border-b border-border bg-surface-2/60 text-xs font-medium text-text-muted"
-          style={{
-            display: "grid",
-            gridTemplateColumns: "24px 28px minmax(180px,1.6fr) 90px 100px 90px 100px 80px 100px",
-            gap: "8px",
-          }}
+          className="hidden items-center px-3 py-2 border-b border-border bg-surface-2/60 text-xs font-medium text-text-muted wide:grid wide:grid-cols-[24px_28px_minmax(180px,1.6fr)_90px_100px_90px_100px_80px_100px] wide:gap-2"
         >
-          <div>
-            <input
-              type="checkbox"
-              checked={selectedIds.size > 0 && selectedIds.size === visibleRows.length}
-              ref={(el) => {
-                if (el)
-                  el.indeterminate = selectedIds.size > 0 && selectedIds.size < visibleRows.length;
-              }}
-              onChange={(e) =>
-                setSelectedIds(e.target.checked ? new Set(visibleRows.map((r) => r.id)) : new Set())
-              }
-            />
-          </div>
+          <Checkbox
+            aria-label={t("budgetSelectAllKeys")}
+            checked={selectedIds.size > 0 && selectedIds.size === visibleRows.length}
+            ref={(el: HTMLInputElement | null) => {
+              if (el)
+                el.indeterminate = selectedIds.size > 0 && selectedIds.size < visibleRows.length;
+            }}
+            onChange={(e) =>
+              setSelectedIds(e.target.checked ? new Set(visibleRows.map((r) => r.id)) : new Set())
+            }
+          />
           <div></div>
           <div>{t("budgetColumnKey")}</div>
           <div className="text-right">{t("budgetColumnToday")}</div>
@@ -623,6 +608,18 @@ export default function BudgetTab() {
           <div className="text-right">{t("budgetColUsedPct")}</div>
           <div className="text-center">{t("budgetColumnStatus")}</div>
         </div>
+
+        {visibleRows.length > 0 && (
+          <label className="flex min-h-11 cursor-pointer items-center gap-1 border-b border-border bg-surface-2/60 px-3 text-xs font-medium text-text-muted wide:hidden">
+            <Checkbox
+              checked={selectedIds.size > 0 && selectedIds.size === visibleRows.length}
+              onChange={(e) =>
+                setSelectedIds(e.target.checked ? new Set(visibleRows.map((r) => r.id)) : new Set())
+              }
+            />
+            {t("budgetSelectAllKeys")}
+          </label>
+        )}
 
         {visibleRows.length === 0 ? (
           <div className="py-10 text-center text-text-muted text-sm">{t("budgetNoKeysMatch")}</div>
@@ -670,23 +667,7 @@ function KpiBlock({
   hint?: string;
   tone?: "amber" | "red";
 }) {
-  const color =
-    tone === "red" ? "text-error" : tone === "amber" ? "text-warning" : "text-text-main";
-  return (
-    <div className="min-w-0 rounded-card border border-border bg-surface p-4">
-      <div className="text-xs font-medium text-text-muted truncate" title={label}>
-        {label}
-      </div>
-      <div className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${color}`}>
-        {value}
-      </div>
-      {hint && (
-        <div className="text-xs text-text-muted truncate" title={hint}>
-          {hint}
-        </div>
-      )}
-    </div>
-  );
+  return <Stat label={label} value={value} sub={hint} tone={tone === "red" ? "err" : tone === "amber" ? "warn" : "neutral"} />;
 }
 
 function ProgressBarTinyColored({ value, max }: { value: number; max: number }) {
@@ -736,12 +717,81 @@ function BudgetRow({
 
   return (
     <div style={{ borderBottom: !isLast || isExpanded ? "1px solid var(--color-border)" : "none" }}>
+      {/* Phone: one block per key, its values in a small list */}
       <div
-        className="items-center px-3 py-2.5 hover:bg-surface-2/60 transition-colors"
+        className="px-3 py-2 wide:hidden"
+        style={{ borderLeft: `3px solid ${status === "all" ? "transparent" : meta.dot}` }}
+      >
+        <div className="flex items-center gap-1">
+          <Checkbox
+            aria-label={row.name || row.id}
+            checked={isSelected}
+            onChange={onToggleSelect}
+          />
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            aria-expanded={isExpanded}
+            className="min-h-11 min-w-0 flex-1 cursor-pointer border-none bg-transparent p-0 text-left"
+          >
+            <div className="break-words text-[13.5px] font-semibold text-text-main">
+              {row.name || row.id}
+            </div>
+            {row.provider ? <div className="text-xs text-text-muted">{row.provider}</div> : null}
+          </button>
+          <span
+            className={`inline-block shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold border ${meta.bg} ${meta.tone}`}
+          >
+            {t(`budgetStatus.${status}`).toUpperCase()}
+          </span>
+          <button
+            type="button"
+            onClick={onToggleExpand}
+            className="flex size-11 shrink-0 cursor-pointer items-center justify-center border-none bg-transparent p-0"
+            aria-expanded={isExpanded}
+            aria-label={isExpanded ? t("cardCollapse") : t("cardExpand")}
+          >
+            <span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
+              {isExpanded ? "expand_more" : "chevron_right"}
+            </span>
+          </button>
+        </div>
+        <dl className="grid grid-cols-2 gap-x-4 gap-y-1 pb-1 ps-11 text-xs">
+          <div className="flex justify-between gap-2">
+            <dt className="text-text-muted">{t("budgetColumnToday")}</dt>
+            <dd className="tabular-nums">{formatCurrency(today)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-text-muted">{t("budgetColumnMonth")}</dt>
+            <dd className="tabular-nums">{formatCurrency(month)}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-text-muted">{t("budgetColDailyLim")}</dt>
+            <dd className="tabular-nums">{daily > 0 ? `$${daily}/d` : "—"}</dd>
+          </div>
+          <div className="flex justify-between gap-2">
+            <dt className="text-text-muted">{t("budgetColMonthlyLim")}</dt>
+            <dd className="tabular-nums">{monthly > 0 ? `$${monthly}/m` : "—"}</dd>
+          </div>
+          <div className="col-span-2 flex items-center justify-between gap-3">
+            <dt className="text-text-muted">{t("budgetColUsedPct")}</dt>
+            <dd className="flex flex-1 items-center justify-end gap-2">
+              {(daily > 0 || monthly > 0) && (
+                <div className="w-24">
+                  <ProgressBarTinyColored value={usedPct} max={100} />
+                </div>
+              )}
+              <span className={`font-semibold tabular-nums ${meta.tone}`}>
+                {daily > 0 || monthly > 0 ? `${Math.round(usedPct)}%` : "—"}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div
+        className="hidden items-center px-3 py-2.5 transition-colors hover:bg-surface-2/60 wide:grid wide:grid-cols-[24px_28px_minmax(180px,1.6fr)_90px_100px_90px_100px_80px_100px] wide:gap-2"
         style={{
-          display: "grid",
-          gridTemplateColumns: "24px 28px minmax(180px,1.6fr) 90px 100px 90px 100px 80px 100px",
-          gap: "8px",
           borderLeft: `3px solid ${status === "all" ? "transparent" : meta.dot}`,
         }}
       >
@@ -751,7 +801,7 @@ function BudgetRow({
           onClick={(e) => e.stopPropagation()}
           onKeyDown={(e) => e.stopPropagation()}
         >
-          <input type="checkbox" checked={isSelected} onChange={onToggleSelect} />
+          <Checkbox aria-label={row.name || row.id} checked={isSelected} onChange={onToggleSelect} />
         </div>
 
         {/* Expand chevron (clickable trigger) */}

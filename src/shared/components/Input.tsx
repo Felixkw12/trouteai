@@ -72,7 +72,7 @@ export default function Input({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label && (
-        <label htmlFor={inputId} className="text-xs font-medium text-text-muted">
+        <label htmlFor={inputId} className="text-[12.5px] font-semibold text-text-muted">
           {label}
           {required && (
             <span className="text-error ml-1" aria-hidden="true">
@@ -112,15 +112,15 @@ export default function Input({
             props.onBlur?.(e);
           }}
           className={cn(
-            "w-full h-9 px-3 text-sm text-text-main",
-            "bg-surface border border-border rounded-control",
+            "w-full min-h-[var(--tap)] px-3 text-sm text-text-main",
+            "bg-surface border border-border-strong rounded-control",
             "placeholder:text-text-muted",
-            "focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none",
+            "focus:border-primary focus:shadow-[var(--focus-ring)] focus:outline-none",
             "transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
             // iOS zoom fix
             "text-[16px] sm:text-sm",
             icon && "pl-9",
-            error ? "border-error focus:border-error focus:ring-error/20" : "",
+            error ? "border-error focus:border-error" : "",
             inputClassName
           )}
           {...props}

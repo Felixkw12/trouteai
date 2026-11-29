@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card, Button } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock, Fold } from "@/shared/components/easy";
 
 const EMPTY_PAYLOAD_RULES_TEMPLATE = {
   default: [],
@@ -155,117 +156,101 @@ export default function PayloadRulesTab() {
     }
   };
 
+  const kinds = [
+    ["payloadRuleDefaultTitle", "payloadRuleDefaultDesc", summary.default],
+    ["payloadRuleOverrideTitle", "payloadRuleOverrideDesc", summary.override],
+    ["payloadRuleFilterTitle", "payloadRuleFilterDesc", summary.filter],
+    ["payloadRuleDefaultRawTitle", "payloadRuleDefaultRawDesc", summary.defaultRaw],
+  ] as const;
+  const total = summary.default + summary.override + summary.filter + summary.defaultRaw;
+
   return (
-    <Card>
-      <div className="flex flex-col gap-5">
-        <div className="flex items-start gap-3">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              data_object
-            </span>
-          </div>
-          <div className="flex-1">
-            <h3 className="text-sm font-semibold text-text-main">{t("payloadRulesTitle")}</h3>
-            <p className="text-sm text-text-muted mt-1">{t("payloadRulesDesc")}</p>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-          <div className="rounded-lg border border-border bg-bg-secondary/40 p-3">
-            <p className="text-sm font-medium">{t("payloadRuleDefaultTitle")}</p>
-            <p className="text-xs text-text-muted mt-1">{t("payloadRuleDefaultDesc")}</p>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-secondary/40 p-3">
-            <p className="text-sm font-medium">{t("payloadRuleOverrideTitle")}</p>
-            <p className="text-xs text-text-muted mt-1">{t("payloadRuleOverrideDesc")}</p>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-secondary/40 p-3">
-            <p className="text-sm font-medium">{t("payloadRuleFilterTitle")}</p>
-            <p className="text-xs text-text-muted mt-1">{t("payloadRuleFilterDesc")}</p>
-          </div>
-          <div className="rounded-lg border border-border bg-bg-secondary/40 p-3">
-            <p className="text-sm font-medium">{t("payloadRuleDefaultRawTitle")}</p>
-            <p className="text-xs text-text-muted mt-1">{t("payloadRuleDefaultRawDesc")}</p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-          <span className="rounded-full border border-border px-2.5 py-1">
-            {t("payloadRuleDefaultTitle")}: {summary.default}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-1">
-            {t("payloadRuleOverrideTitle")}: {summary.override}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-1">
-            {t("payloadRuleFilterTitle")}: {summary.filter}
-          </span>
-          <span className="rounded-full border border-border px-2.5 py-1">
-            {t("payloadRuleDefaultRawTitle")}: {summary.defaultRaw}
-          </span>
-        </div>
-
-        {message && (
-          <div
-            className={`flex items-center gap-2 px-3 py-2 rounded-lg text-sm ${
-              message.type === "success"
-                ? "bg-success/10 text-success"
-                : message.type === "info"
-                  ? "bg-primary/10 text-primary-text"
-                  : "bg-error/10 text-error"
-            }`}
+    <>
+      <GroupHead title={t("expertPayloadGroup")} />
+      <Fold
+        title={t("payloadRulesTitle")}
+        count={total || undefined}
+        flush
+        keepMounted
+        className="mt-0"
+      >
+        <p className="px-4 pb-1 pt-3 text-[12.5px] leading-snug text-text-muted">
+          {t("payloadRulesDesc")}
+        </p>
+        <Rows flat>
+          {kinds.map(([title, desc, n]) => (
+            <div key={title} data-easy="row" className="flex min-h-12 items-center gap-3 px-4 py-2">
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-[550] text-text-main">{t(title)}</span>
+                <span className="block text-[12.5px] leading-snug text-text-muted">{t(desc)}</span>
+              </span>
+              <span className="inline-flex h-6 min-w-[26px] items-center justify-center rounded-full bg-surface-2 px-2 text-xs font-semibold tabular-nums text-text-muted">
+                {n}
+              </span>
+            </div>
+          ))}
+          <FieldBlock
+            title={
+              <span className="flex items-center justify-between gap-3">
+                {t("payloadEditorTitle")}
+                <span className="text-xs font-normal text-text-muted">
+                  {loading ? tCommon("loading") : t("payloadEditorReady")}
+                </span>
+              </span>
+            }
+            sub={t("payloadEditorDesc")}
           >
-            <span className="material-symbols-outlined text-[16px]">
-              {message.type === "success"
-                ? "check_circle"
-                : message.type === "info"
-                  ? "info"
-                  : "error"}
-            </span>
-            {message.text}
-          </div>
-        )}
-
-        <div className="rounded-card border border-border overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-bg-secondary/30">
-            <div>
-              <p className="text-sm font-medium">{t("payloadEditorTitle")}</p>
-              <p className="text-xs text-text-muted">{t("payloadEditorDesc")}</p>
+            <textarea
+              value={editorValue}
+              onChange={(event) => {
+                setEditorValue(event.target.value);
+                if (message?.type === "error") setMessage(null);
+              }}
+              spellCheck={false}
+              rows={16}
+              aria-label={t("payloadEditorTitle")}
+              className="min-h-[300px] w-full resize-y rounded-control border border-border-strong bg-surface px-3 py-3 font-mono text-[13px] leading-6 text-text-main focus:border-primary focus:outline-none"
+              disabled={loading || saving}
+            />
+            {parsedEditor.error && (
+              <p className="mt-2 text-xs text-error">
+                {t("payloadJsonParseError", { error: parsedEditor.error })}
+              </p>
+            )}
+            {message && (
+              <p
+                className={`mt-2 flex items-start gap-1.5 text-xs ${
+                  message.type === "success"
+                    ? "text-success"
+                    : message.type === "info"
+                      ? "text-primary-text"
+                      : "text-error"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {message.type === "success"
+                    ? "check_circle"
+                    : message.type === "info"
+                      ? "info"
+                      : "error"}
+                </span>
+                {message.text}
+              </p>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Button variant="secondary" onClick={loadConfig} disabled={loading || saving}>
+                {tCommon("refresh")}
+              </Button>
+              <Button variant="secondary" onClick={handleReset} disabled={loading || saving}>
+                {tCommon("reset")}
+              </Button>
+              <Button onClick={handleSave} disabled={loading || saving || !!parsedEditor.error}>
+                {saving ? t("saving") : t("savePayloadRules")}
+              </Button>
             </div>
-            <div className="text-xs text-text-muted">
-              {loading ? tCommon("loading") : t("payloadEditorReady")}
-            </div>
-          </div>
-          <textarea
-            value={editorValue}
-            onChange={(event) => {
-              setEditorValue(event.target.value);
-              if (message?.type === "error") setMessage(null);
-            }}
-            spellCheck={false}
-            rows={22}
-            className="w-full px-4 py-4 bg-transparent text-sm font-mono leading-6 text-text-main resize-y min-h-[420px] focus:outline-none"
-            disabled={loading || saving}
-          />
-        </div>
-
-        {parsedEditor.error && (
-          <p className="text-sm text-error">
-            {t("payloadJsonParseError", { error: parsedEditor.error })}
-          </p>
-        )}
-
-        <div className="flex flex-wrap gap-2">
-          <Button variant="secondary" onClick={loadConfig} disabled={loading || saving}>
-            {tCommon("refresh")}
-          </Button>
-          <Button variant="secondary" onClick={handleReset} disabled={loading || saving}>
-            {tCommon("reset")}
-          </Button>
-          <Button onClick={handleSave} disabled={loading || saving || !!parsedEditor.error}>
-            {saving ? t("saving") : t("savePayloadRules")}
-          </Button>
-        </div>
-      </div>
-    </Card>
+          </FieldBlock>
+        </Rows>
+      </Fold>
+    </>
   );
 }

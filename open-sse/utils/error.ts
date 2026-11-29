@@ -818,6 +818,27 @@ export function normalizeCookie(raw: string): string {
  * @param {number|string} statusCode - HTTP status code or error code
  * @returns {string} Formatted error message
  */
+/** What a person reads for the usual network causes, in place of the raw code. */
+export function plainCauseSentence(causeCode: string | undefined): string | null {
+  switch (causeCode) {
+    case "UND_ERR_SOCKET":
+    case "ECONNRESET":
+    case "EPIPE":
+      return "The account closed the answer early.";
+    case "ETIMEDOUT":
+    case "UND_ERR_CONNECT_TIMEOUT":
+    case "UND_ERR_HEADERS_TIMEOUT":
+      return "The account did not answer in time.";
+    case "ECONNREFUSED":
+      return "The address of the account refused the connection.";
+    case "ENOTFOUND":
+    case "EAI_AGAIN":
+      return "The address of the account could not be found.";
+    default:
+      return null;
+  }
+}
+
 export function formatProviderError(
   error: { code?: string | number; message?: string; cause?: unknown } | Error,
   provider: string,
@@ -833,6 +854,8 @@ export function formatProviderError(
     cause && typeof cause === "object" ? (cause as Record<string, unknown>) : undefined;
   const causeCode = typeof causeObj?.code === "string" ? causeObj.code : undefined;
   const causeMsg = typeof causeObj?.message === "string" ? causeObj.message : undefined;
+  const plain = plainCauseSentence(causeCode);
+  if (plain) return `[${code}]: ${plain}`;
   const causeStr =
     causeCode || causeMsg ? ` (cause: ${[causeCode, causeMsg].filter(Boolean).join(": ")})` : "";
   return `[${code}]: ${message}${causeStr}`;

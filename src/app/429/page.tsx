@@ -12,11 +12,7 @@ export default function TooManyRequestsPage() {
         "Switch to a combo with fallback providers.",
         "Tune provider resilience/rate-limit profiles in settings.",
       ]}
-      primaryAction={{
-        href: "/dashboard/settings?tab=resilience",
-        label: "Open Resilience Settings",
-      }}
-      secondaryAction={{ href: "/dashboard/combos", label: "Open Combos" }}
+      primaryAction={{ href: "/home", label: "Go to Home" }}
     />
   );
 }

@@ -2,6 +2,6 @@
 
 import ProviderUtilizationTab from "../ProviderUtilizationTab";
 
-export default function AnalyticsUtilizationPage() {
+export default function Page() {
   return <ProviderUtilizationTab />;
 }

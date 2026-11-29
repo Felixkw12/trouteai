@@ -23,23 +23,23 @@ export default function CollapsibleSection({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <div className={cn("border border-border rounded-card bg-surface", className)}>
+    <div className={cn("rounded-card bg-surface shadow-[var(--shadow-1)]", className)}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         className={cn(
-          "flex items-center justify-between gap-3 w-full px-4 py-3 text-start",
-          "hover:bg-surface-2/60 transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+          "flex min-h-11 items-center justify-between gap-3 w-full px-4 py-3 text-start",
+          "hover:bg-surface-2 transition-colors",
+          "focus-visible:outline-none",
           "rounded-t-card",
           !open && "rounded-b-card"
         )}
         aria-expanded={open}
       >
         <div className="flex items-center gap-3 min-w-0">
-          <span className="text-sm font-semibold text-text-main truncate">{title}</span>
+          <span className="text-[15px] font-[650] text-text-main truncate">{title}</span>
           {count != null && (
-            <span className="inline-flex h-5 items-center px-2 text-[11px] font-medium tabular-nums rounded-full bg-surface-2 text-text-muted">
+            <span className="inline-flex h-5 min-w-[22px] justify-center items-center px-2 text-[11px] font-bold tabular-nums rounded-full bg-surface-2 text-text-muted">
               {count}
             </span>
           )}

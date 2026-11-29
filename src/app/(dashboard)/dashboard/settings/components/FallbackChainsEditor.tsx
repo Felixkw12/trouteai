@@ -9,7 +9,8 @@
  */
 
 import { useState, useEffect, useCallback } from "react";
-import { Card, Button, Input, EmptyState } from "@/shared/components";
+import { Button, Input } from "@/shared/components";
+import { Rows, GroupHead } from "@/shared/components/easy";
 import { useNotificationStore } from "@/store/notificationStore";
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 import { useTranslations } from "next-intl";
@@ -104,36 +105,34 @@ export default function FallbackChainsEditor() {
 
   if (loading) {
     return (
-      <Card>
-        <div className="flex items-center gap-2 text-text-muted animate-pulse">
-          <span className="material-symbols-outlined text-[20px]">timeline</span>
-          {t("loadingFallbackChains")}
-        </div>
-      </Card>
+      <section>
+        <GroupHead title={t("fallbackChainsTitle")} />
+        <Rows>
+          <p data-easy="row" className="animate-pulse px-4 py-3 text-[12.5px] text-text-muted">
+            {t("loadingFallbackChains")}
+          </p>
+        </Rows>
+      </section>
     );
   }
 
   const chainEntries = Object.entries(chains);
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]">timeline</span>
+    <section>
+      <GroupHead title={t("fallbackChainsTitle")} />
+      <Rows>
+        <div data-easy="row" className="flex items-center gap-3 px-4 py-3">
+          <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-text-muted">
+            {t("fallbackChainsDesc")}
+          </p>
+          <Button variant="primary" onClick={() => setShowCreate(!showCreate)}>
+            {showCreate ? tc("cancel") : t("addChain")}
+          </Button>
         </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-text-main">{t("fallbackChainsTitle")}</h3>
-          <p className="text-sm text-text-muted">{t("fallbackChainsDesc")}</p>
-        </div>
-        <Button size="sm" variant="primary" onClick={() => setShowCreate(!showCreate)}>
-          {showCreate ? tc("cancel") : t("addChain")}
-        </Button>
-      </div>
 
-      {/* Create Form */}
-      {showCreate && (
-        <div className="p-4 rounded-lg border border-border/30 bg-surface/20 mb-4">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-3">
+        {showCreate && (
+          <div data-easy="row" className="flex flex-col gap-3 px-4 py-3">
             <Input
               label={t("modelName")}
               placeholder={t("modelNamePlaceholder")}
@@ -146,62 +145,58 @@ export default function FallbackChainsEditor() {
               value={newProviders}
               onChange={(e) => setNewProviders(e.target.value)}
             />
-          </div>
-          <Button variant="primary" size="sm" onClick={handleCreate} loading={saving}>
-            {t("createChain")}
-          </Button>
-        </div>
-      )}
-
-      {/* Chains List */}
-      <div>
-        {chainEntries.length === 0 ? (
-          <EmptyState
-            icon="timeline"
-            title={t("noFallbackChains")}
-            description={t("noFallbackChainsDesc")}
-          />
-        ) : (
-          <div className="flex flex-col gap-2">
-            {chainEntries.map(([model, chain]) => (
-              <div
-                key={model}
-                className="flex items-center justify-between px-4 py-3 rounded-lg border border-border/20 bg-surface/20 hover:bg-surface/40 transition-colors"
-              >
-                <div className="flex items-center gap-3 flex-1 min-w-0">
-                  <span className="font-mono text-sm text-text-main truncate max-w-[200px]">
-                    {model}
-                  </span>
-                  <span className="material-symbols-outlined text-[14px] text-text-muted">
-                    arrow_forward
-                  </span>
-                  <div className="flex gap-1.5 flex-wrap">
-                    {(Array.isArray(chain) ? chain : []).map((entry, i) => (
-                      <span
-                        key={`${entry.provider}-${i}`}
-                        className={`text-xs px-2 py-0.5 rounded-full font-medium border ${
-                          i === 0
-                            ? "bg-primary/10 text-primary-text border-primary/30"
-                            : "bg-surface-2 text-text-main border-border"
-                        }`}
-                      >
-                        {i + 1}. {entry.provider}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <button
-                  onClick={() => handleDelete(model)}
-                  className="text-text-muted hover:text-error transition-colors ml-2"
-                  title={t("deleteChain")}
-                >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
-                </button>
-              </div>
-            ))}
+            <div>
+              <Button variant="primary" onClick={handleCreate} loading={saving}>
+                {t("createChain")}
+              </Button>
+            </div>
           </div>
         )}
-      </div>
-    </Card>
+
+        {chainEntries.length === 0 ? (
+          <div data-easy="row" className="px-4 py-3">
+            <p className="text-[13.5px] font-[550] text-text-main">{t("noFallbackChains")}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted">
+              {t("noFallbackChainsDesc")}
+            </p>
+          </div>
+        ) : (
+          chainEntries.map(([model, chain]) => (
+            <div key={model} data-easy="row" className="flex items-center gap-2 py-2 ps-4 pe-1">
+              <div className="min-w-0 flex-1">
+                <span className="block break-all font-mono text-[13px] text-text-main">
+                  {model}
+                </span>
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  {(Array.isArray(chain) ? chain : []).map((entry, i) => (
+                    <span
+                      key={`${entry.provider}-${i}`}
+                      className={`rounded-full border px-2 py-0.5 text-xs font-medium ${
+                        i === 0
+                          ? "border-primary/30 bg-primary/10 text-primary-text"
+                          : "border-border bg-surface-2 text-text-main"
+                      }`}
+                    >
+                      {i + 1}. {entry.provider}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleDelete(model)}
+                className="easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-error"
+                title={t("deleteChain")}
+                aria-label={t("deleteChain")}
+              >
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                  close
+                </span>
+              </button>
+            </div>
+          ))
+        )}
+      </Rows>
+    </section>
   );
 }

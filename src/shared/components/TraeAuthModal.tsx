@@ -243,8 +243,8 @@ export default function TraeAuthModal({
           <span className="flex-1 border-t border-border" />
         </div>
 
-        <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
-          <p className="text-sm text-blue-800 dark:text-blue-200">
+        <div className="bg-primary-soft p-3 rounded-lg border border-primary/20">
+          <p className="text-sm text-text-main">
             Sign in to <span className="font-mono">solo.trae.ai</span>, open DevTools → Network,
             send any chat message, and copy the JWT from the{" "}
             <span className="font-mono">Authorization: Cloud-IDE-JWT &lt;token&gt;</span> request

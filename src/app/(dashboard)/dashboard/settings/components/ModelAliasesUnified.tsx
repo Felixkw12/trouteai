@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Card, Input } from "@/shared/components";
+import { Button, Input } from "@/shared/components";
+import { Rows, GroupHead, FieldBlock, Fold } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 interface WildcardAlias {
@@ -175,210 +176,198 @@ export default function ModelAliasesUnified() {
     await addExactAlias();
   };
 
-  return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            swap_horiz
+  const aliasRow = (
+    key: string,
+    from: string,
+    to: string,
+    fromCls: string,
+    onRemove?: () => void
+  ) => (
+    <div
+      key={key}
+      data-easy="row"
+      className={`flex items-center gap-2 py-2 ps-4 ${onRemove ? "pe-1" : "pe-4"}`}
+    >
+      <div className="min-w-0 flex-1">
+        <code className={`block break-all text-[13px] ${fromCls}`}>{from}</code>
+        <code className="flex items-start gap-1 break-all text-[13px] text-success">
+          <span
+            className="material-symbols-outlined text-[14px] leading-[18px] text-text-muted"
+            aria-hidden="true"
+          >
+            arrow_forward
           </span>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-text-main">
-            {translateOrFallback(t, "modelAliasesTitle", "Model Aliases")}
-          </h3>
-          <p className="text-sm text-text-muted">
+          <span className="min-w-0">{to}</span>
+        </code>
+      </div>
+      {onRemove ? (
+        <button
+          type="button"
+          onClick={onRemove}
+          disabled={saving}
+          title={translateOrFallback(t, "remove", "Remove")}
+          aria-label={`${translateOrFallback(t, "remove", "Remove")} ${from}`}
+          className="easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-error"
+        >
+          <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+            close
+          </span>
+        </button>
+      ) : (
+        <span className="material-symbols-outlined text-[14px] text-text-muted" aria-hidden="true">
+          lock
+        </span>
+      )}
+    </div>
+  );
+  const emptyRow = (text: string) => (
+    <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted">
+      {text}
+    </p>
+  );
+
+  return (
+    <section>
+      <GroupHead title={translateOrFallback(t, "modelAliasesTitle", "Model Aliases")} />
+      <Rows>
+        <div data-easy="row" className="px-4 py-3">
+          <p className="text-[12.5px] leading-snug text-text-muted">
             {translateOrFallback(
               t,
               "modelAliasesDesc",
               "Remap model names using exact matches or wildcard patterns."
             )}
           </p>
-        </div>
-        {status.message && (
-          <span
-            className={`text-xs font-medium flex items-center gap-1 ${
-              status.type === "success" ? "text-success" : "text-error"
-            }`}
-          >
-            <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
-              {status.type === "success" ? "check_circle" : "error"}
-            </span>
-            {status.message}
-          </span>
-        )}
-      </div>
-
-      <div className="mb-5 rounded-lg border border-border/30 bg-surface/20 p-4">
-        <div className="flex flex-wrap gap-2 mb-3">
-          {[
-            {
-              value: "exact",
-              label: translateOrFallback(t, "exactMatchMode", "Exact Match"),
-            },
-            {
-              value: "wildcard",
-              label: translateOrFallback(t, "wildcardPatternMode", "Wildcard Pattern"),
-            },
-          ].map((mode) => (
-            <button
-              key={mode.value}
-              type="button"
-              onClick={() => setAliasMode(mode.value as AliasMode)}
-              className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
-                aliasMode === mode.value
-                  ? "bg-surface text-text-main shadow-sm"
-                  : "bg-surface-2 text-text-muted hover:text-text-main"
+          {status.message && (
+            <p
+              className={`mt-1.5 flex items-center gap-1 text-xs font-medium ${
+                status.type === "success" ? "text-success" : "text-error"
               }`}
             >
-              {mode.label}
-            </button>
-          ))}
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
+                {status.type === "success" ? "check_circle" : "error"}
+              </span>
+              {status.message}
+            </p>
+          )}
         </div>
 
-        <p className="text-xs text-text-muted mb-3">
-          {aliasMode === "exact"
-            ? translateOrFallback(
-                t,
-                "exactMatchModeDesc",
-                "Use exact aliases for deprecated or renamed model IDs."
-              )
-            : translateOrFallback(
-                t,
-                "wildcardPatternModeDesc",
-                "Use wildcard aliases with * and ? when a family of models should map to one target."
-              )}
-        </p>
-
-        <div className="grid grid-cols-1 md:grid-cols-[1fr_auto_1fr_auto] gap-2 items-end">
-          <Input
-            label={aliasMode === "exact" ? t("deprecatedModelId") : t("pattern")}
-            placeholder={
-              aliasMode === "exact" ? t("deprecatedModelId") : t("aliasPatternPlaceholder")
-            }
-            value={fromValue}
-            onChange={(e) => setFromValue(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void handleAdd()}
-            disabled={loading || saving}
-          />
-          <div className="hidden md:flex items-center justify-center pb-2 text-text-muted">
-            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-              arrow_forward
-            </span>
+        <FieldBlock
+          title={translateOrFallback(t, "addAliasTitle", "Add an alias")}
+          sub={
+            aliasMode === "exact"
+              ? translateOrFallback(
+                  t,
+                  "exactMatchModeDesc",
+                  "Use exact aliases for deprecated or renamed model IDs."
+                )
+              : translateOrFallback(
+                  t,
+                  "wildcardPatternModeDesc",
+                  "Use wildcard aliases with * and ? when a family of models should map to one target."
+                )
+          }
+        >
+          <div role="radiogroup" className="mb-3 grid grid-cols-2 gap-2">
+            {[
+              { value: "exact", label: translateOrFallback(t, "exactMatchMode", "Exact Match") },
+              {
+                value: "wildcard",
+                label: translateOrFallback(t, "wildcardPatternMode", "Wildcard Pattern"),
+              },
+            ].map((mode) => (
+              <button
+                key={mode.value}
+                type="button"
+                role="radio"
+                aria-checked={aliasMode === mode.value}
+                onClick={() => setAliasMode(mode.value as AliasMode)}
+                className={`min-h-11 rounded-control border px-3 text-xs font-medium transition-colors ${
+                  aliasMode === mode.value
+                    ? "border-primary/50 bg-primary/5 text-primary-text ring-1 ring-primary/20"
+                    : "border-border-strong text-text-muted hover:bg-surface-2"
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
           </div>
-          <Input
-            label={aliasMode === "exact" ? t("newModelId") : t("targetModel")}
-            placeholder={aliasMode === "exact" ? t("newModelId") : t("aliasTargetPlaceholder")}
-            value={toValue}
-            onChange={(e) => setToValue(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && void handleAdd()}
-            disabled={loading || saving}
-          />
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => void handleAdd()}
-            disabled={loading || saving || !fromValue.trim() || !toValue.trim()}
-            className="md:mb-[2px]"
-          >
-            {t("add")}
-          </Button>
-        </div>
-      </div>
+          <div className="flex flex-col gap-3">
+            <Input
+              label={aliasMode === "exact" ? t("deprecatedModelId") : t("pattern")}
+              placeholder={
+                aliasMode === "exact" ? t("deprecatedModelId") : t("aliasPatternPlaceholder")
+              }
+              value={fromValue}
+              onChange={(e) => setFromValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void handleAdd()}
+              disabled={loading || saving}
+            />
+            <Input
+              label={aliasMode === "exact" ? t("newModelId") : t("targetModel")}
+              placeholder={aliasMode === "exact" ? t("newModelId") : t("aliasTargetPlaceholder")}
+              value={toValue}
+              onChange={(e) => setToValue(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && void handleAdd()}
+              disabled={loading || saving}
+            />
+            <div>
+              <Button
+                variant="primary"
+                onClick={() => void handleAdd()}
+                disabled={loading || saving || !fromValue.trim() || !toValue.trim()}
+              >
+                {t("add")}
+              </Button>
+            </div>
+          </div>
+        </FieldBlock>
 
-      <div className="mb-4">
-        <p className="text-xs font-medium text-text-muted mb-2">
+        <p data-easy="row" className="px-4 pb-1 pt-3 text-xs font-[650] text-text-muted">
           {translateOrFallback(t, "customAliases", "Custom Aliases")}
         </p>
-        <div className="rounded-lg border border-border/30 divide-y divide-border/20">
-          {customEntries.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-text-muted">
-              {translateOrFallback(
+        {customEntries.length === 0
+          ? emptyRow(
+              translateOrFallback(
                 t,
                 "noExactAliasesConfigured",
                 "No exact-match aliases configured."
-              )}
-            </div>
-          ) : (
-            customEntries.map(([from, to]) => (
-              <div key={from} className="flex items-center gap-3 px-4 py-2.5">
-                <code className="text-xs text-error flex-1 truncate">{from}</code>
-                <span className="material-symbols-outlined text-[14px] text-text-muted">
-                  arrow_forward
-                </span>
-                <code className="text-xs text-success flex-1 truncate">{to}</code>
-                <button
-                  type="button"
-                  onClick={() => void removeExactAlias(from)}
-                  disabled={saving}
-                  className="p-1 rounded hover:bg-error/10 text-text-muted hover:text-error transition-all"
-                >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
-                </button>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+              )
+            )
+          : customEntries.map(([from, to]) =>
+              aliasRow(from, from, to, "text-error", () => void removeExactAlias(from))
+            )}
 
-      <div className="mb-4">
-        <p className="text-xs font-medium text-text-muted mb-2">
+        <p data-easy="row" className="px-4 pb-1 pt-3 text-xs font-[650] text-text-muted">
           {translateOrFallback(t, "wildcardRulesTitle", "Wildcard Rules")}
         </p>
-        <div className="rounded-lg border border-border/30 divide-y divide-border/20">
-          {wildcardAliases.length === 0 ? (
-            <div className="px-4 py-3 text-sm text-text-muted">
-              {translateOrFallback(
+        {wildcardAliases.length === 0
+          ? emptyRow(
+              translateOrFallback(
                 t,
                 "noWildcardAliasesConfigured",
                 "No wildcard aliases configured."
-              )}
-            </div>
-          ) : (
-            wildcardAliases.map((alias, index) => (
-              <div
-                key={`${alias.pattern}-${alias.target}-${index}`}
-                className="flex items-center gap-3 px-4 py-2.5"
-              >
-                <code className="text-xs text-primary-text flex-1 truncate">{alias.pattern}</code>
-                <span className="material-symbols-outlined text-[14px] text-text-muted">
-                  arrow_forward
-                </span>
-                <code className="text-xs text-success flex-1 truncate">{alias.target}</code>
-                <button
-                  type="button"
-                  onClick={() => void removeWildcardAlias(index)}
-                  disabled={saving}
-                  className="p-1 rounded hover:bg-error/10 text-text-muted hover:text-error transition-all"
-                >
-                  <span className="material-symbols-outlined text-[16px]">close</span>
-                </button>
-              </div>
-            ))
-          )}
+              )
+            )
+          : wildcardAliases.map((alias, index) =>
+              aliasRow(
+                `${alias.pattern}-${alias.target}-${index}`,
+                alias.pattern,
+                alias.target,
+                "text-primary-text",
+                () => void removeWildcardAlias(index)
+              )
+            )}
+      </Rows>
+      <Fold
+        title={`${translateOrFallback(t, "builtInAliases", "Built-in Aliases")}`}
+        count={builtInEntries.length}
+        flush
+      >
+        <div className="max-h-72 overflow-y-auto [&>*+*]:border-t [&>*+*]:border-border">
+          {builtInEntries.map(([from, to]) => aliasRow(from, from, to, "text-error"))}
         </div>
-      </div>
-
-      <details className="group">
-        <summary className="text-xs font-medium text-text-muted cursor-pointer flex items-center gap-1 mb-2">
-          <span className="material-symbols-outlined text-[14px] group-open:rotate-90 transition-transform">
-            chevron_right
-          </span>
-          {translateOrFallback(t, "builtInAliases", "Built-in Aliases")} ({builtInEntries.length})
-        </summary>
-        <div className="rounded-lg border border-border/30 divide-y divide-border/20 max-h-60 overflow-y-auto">
-          {builtInEntries.map(([from, to]) => (
-            <div key={from} className="flex items-center gap-3 px-4 py-2 opacity-60">
-              <code className="text-xs text-error flex-1 truncate">{from}</code>
-              <span className="material-symbols-outlined text-[14px] text-text-muted">
-                arrow_forward
-              </span>
-              <code className="text-xs text-success flex-1 truncate">{to}</code>
-              <span className="material-symbols-outlined text-[14px] text-text-muted">lock</span>
-            </div>
-          ))}
-        </div>
-      </details>
-    </Card>
+      </Fold>
+    </section>
   );
 }

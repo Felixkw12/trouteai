@@ -133,7 +133,7 @@ export default function HowToConnectCard({ apiBaseUrl }: Readonly<HowToConnectCa
     <Link
       href={API_KEYS_PAGE_HREF}
       prefetch={false}
-      className="font-medium text-primary-text underline underline-offset-2 hover:opacity-80"
+      className="relative font-medium text-primary-text underline underline-offset-2 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] hover:opacity-80 [@media(pointer:coarse)]:inline-flex [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:items-center"
     >
       {chunks}
     </Link>
@@ -307,7 +307,7 @@ export default function HowToConnectCard({ apiBaseUrl }: Readonly<HowToConnectCa
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={cn(
-                  "h-8 rounded-control px-3 text-xs font-medium transition-colors",
+                  "h-8 rounded-control px-3 text-xs font-medium transition-colors [@media(pointer:coarse)]:h-11",
                   selected
                     ? "bg-primary/10 text-primary-text"
                     : "text-text-muted hover:bg-bg-subtle hover:text-text-main"

@@ -1,6 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Card, Button, Toggle, ProxyConfigModal } from "@/shared/components";
+import { Card, Button, ProxyConfigModal } from "@/shared/components";
+import { Rows, Row, SwitchRow } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 type GlobalProxyConfig = { type: string; host: string; port: number } | null;
@@ -111,61 +112,32 @@ export default function GlobalConfigTab() {
 
   return (
     <>
-      <Card className="p-0 overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-center gap-2 mb-4">
-            <span className="material-symbols-outlined text-xl text-text-muted" aria-hidden="true">
-              vpn_lock
-            </span>
-            <h2 className="text-sm font-semibold text-text-main">{t("globalProxy")}</h2>
-          </div>
-          <p className="text-sm text-text-muted mb-4">{t("globalProxyDesc")}</p>
-          <div className="flex items-center gap-3">
-            {globalProxy ? (
-              <span className="px-2.5 py-1 rounded-control text-xs font-medium font-mono border border-border bg-surface-2 text-text-main">
-                {globalProxy.type}://{globalProxy.host}:{globalProxy.port}
-              </span>
-            ) : (
-              <span className="text-sm text-text-muted">{t("noGlobalProxy")}</span>
-            )}
-            <Button
-              size="sm"
-              variant={globalProxy ? "secondary" : "primary"}
-              icon="settings"
-              onClick={() => {
-                loadGlobalProxy();
-                setProxyModalOpen(true);
-              }}
-            >
-              {globalProxy ? tc("edit") : t("configure")}
-            </Button>
-          </div>
-        </div>
-      </Card>
-
-      <Card className="p-0 overflow-hidden">
-        <div className="p-6">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2">
-              <span
-                className="material-symbols-outlined text-xl text-text-muted"
-                aria-hidden="true"
-              >
-                key
-              </span>
-              <div>
-                <h2 className="text-sm font-semibold text-text-main">{t("perKeyProxyEnabled")}</h2>
-                <p className="text-sm text-text-muted">{t("perKeyProxyEnabledDesc")}</p>
-              </div>
-            </div>
-            <Toggle
-              checked={perKeyProxyEnabled}
-              disabled={perKeyLoading}
-              onChange={handleTogglePerKeyProxyEnabled}
-            />
-          </div>
-        </div>
-      </Card>
+      <Rows>
+        <Row
+          icon="vpn_lock"
+          title={t("globalProxy")}
+          sub={
+            globalProxy
+              ? `${globalProxy.type}://${globalProxy.host}:${globalProxy.port}`
+              : t("noGlobalProxy")
+          }
+          action={{
+            label: globalProxy ? tc("edit") : t("configure"),
+            onClick: () => {
+              loadGlobalProxy();
+              setProxyModalOpen(true);
+            },
+          }}
+        />
+        <SwitchRow
+          title={t("perKeyProxyEnabled")}
+          sub={t("perKeyProxyEnabledDesc")}
+          checked={perKeyProxyEnabled}
+          disabled={perKeyLoading}
+          onChange={handleTogglePerKeyProxyEnabled}
+        />
+      </Rows>
+      <p className="mx-1 mt-2 text-[12.5px] leading-snug text-text-muted">{t("globalProxyDesc")}</p>
 
       <Card className="p-0 overflow-hidden">
         <div className="p-6">
@@ -176,13 +148,13 @@ export default function GlobalConfigTab() {
             <h2 className="text-sm font-semibold text-text-main">{t("bulkHealthcheck")}</h2>
           </div>
           <p className="text-sm text-text-muted mb-4">{t("bulkHealthcheckDesc")}</p>
-          <div className="flex items-center gap-3 mb-4">
+          <div className="mb-4 flex flex-wrap items-center gap-3">
             <input
               type="text"
               value={targetUrl}
               onChange={(e) => setTargetUrl(e.target.value)}
               placeholder="https://api.openai.com/v1/models"
-              className="flex-1 px-3 py-2 rounded-lg bg-surface-2 border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="min-h-11 min-w-0 flex-1 basis-full px-3 py-2 rounded-control bg-surface-2 border border-border text-sm font-mono focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
             <Button
               size="sm"

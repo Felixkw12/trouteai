@@ -48,7 +48,8 @@ import ConnectionsListPanel from "./components/ConnectionsListPanel";
 import CoolingConnectionsPanel from "./components/CoolingConnectionsPanel";
 import ConnectionsHeaderToolbar from "./components/ConnectionsHeaderToolbar";
 import ConnectionOptions from "./components/ConnectionOptions";
-import ProviderFold from "../components/ProviderFold";
+import ProviderSection from "../components/ProviderSection";
+import Fold from "@/shared/components/easy/Fold";
 import ProviderAccountRoutingCard from "../../settings/components/ProviderAccountRoutingCard";
 import ZedImportCard from "./components/ZedImportCard";
 import ProviderPageHeader from "./components/ProviderPageHeader";
@@ -181,6 +182,7 @@ export default function ProviderDetailPageClient() {
   // ── shared hook/store ─────────────────────────────────────────────────────
   const { copied, copy } = useCopyToClipboard();
   const t = useTranslations("providers");
+  const te = useTranslations("easy");
   const emailsVisible = useEmailPrivacyStore((s) => s.emailsVisible);
   const notify = useNotificationStore();
 
@@ -539,6 +541,51 @@ export default function ProviderDetailPageClient() {
             t={t}
           />
 
+          <ConnectionOptions
+            providerId={providerId}
+            providerInfo={providerInfo}
+            isCommandCode={isCommandCode}
+            isCompatible={isCompatible}
+            isOAuth={isOAuth}
+            providerSupportsPat={providerSupportsPat}
+            connections={connections}
+            batchTesting={batchTesting}
+            batchRetesting={batchRetesting}
+            retestingId={retestingId}
+            proxyConfig={proxyConfig}
+            reorderingByAvailability={reorderingByAvailability}
+            handleReorderByAvailability={handleReorderByAvailability}
+            preferClaudeCodeForUnprefixedClaudeModels={preferClaudeCodeForUnprefixedClaudeModels}
+            claudeRoutingSettingsLoaded={claudeRoutingSettingsLoaded}
+            claudeRoutingSettingsLoadError={claudeRoutingSettingsLoadError}
+            savingClaudeRoutingPreference={savingClaudeRoutingPreference}
+            handleToggleClaudeRoutingPreference={handleToggleClaudeRoutingPreference}
+            loadClaudeRoutingSettings={loadClaudeRoutingSettings}
+            codexGlobalServiceMode={codexGlobalServiceMode}
+            codexGlobalServiceModeOptions={codexGlobalServiceModeOptions}
+            codexSettingsLoaded={codexSettingsLoaded}
+            codexSettingsLoadError={codexSettingsLoadError}
+            savingCodexGlobalServiceMode={savingCodexGlobalServiceMode}
+            handleChangeCodexGlobalServiceMode={handleChangeCodexGlobalServiceMode}
+            loadCodexSettings={loadCodexSettings}
+            onSetProxyTarget={setProxyTarget}
+            handleDistributeProxies={handleDistributeProxies}
+            handleBatchTestAll={handleBatchTestAll}
+            gateConnectionFlow={gateConnectionFlow}
+            openApiKeyAddFlow={openApiKeyAddFlow}
+            openPrimaryAddFlow={openPrimaryAddFlow}
+            openExternalLinkFlow={openExternalLinkFlow}
+            handleOpenCommandCodeConnect={handleOpenCommandCodeConnect}
+            commandCodeAuthState={commandCodeAuthState}
+            onOpenOAuthModal={() => setShowOAuthModal(true)}
+            onOpenCodexCliGuide={() => setCodexCliGuideOpen(true)}
+            onOpenImportCodex={() => setImportCodexModalOpen(true)}
+            onOpenImportClaude={() => setImportClaudeModalOpen(true)}
+            onOpenImportGemini={() => setImportGeminiModalOpen(true)}
+            onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
+            t={t}
+          />
+
           {connections.length === 0 ? (
             <EmptyConnectionsPlaceholder
               isOAuth={isOAuth}
@@ -627,9 +674,14 @@ export default function ProviderDetailPageClient() {
         </Card>
       )}
 
-      {/* Models: closed at first. Hidden for search providers (they have no models). */}
+      {/* Models: open, it is the page itself. Hidden for search providers (they have no models). */}
       {!isSearchProvider && !isUpstreamProxyProvider && (
-        <ProviderFold title={providerText(t, "modelsTitle", "Models")} count={models.length}>
+        <ProviderSection
+          title={providerText(t, "modelsTitle", "Models")}
+          count={models.length}
+          framed
+          testId="provider-models"
+        >
           <ProviderModelsSection
             providerId={providerId}
             providerAlias={providerAlias}
@@ -689,65 +741,21 @@ export default function ProviderDetailPageClient() {
             getUpstreamHeadersRecordForModel={getUpstreamHeadersRecordForModel}
             t={t}
           />
-        </ProviderFold>
+        </ProviderSection>
       )}
 
       {/* Search provider info */}
       {isSearchProvider && <SearchProviderCard providerId={providerId} t={t} />}
 
-      {/* Options: proxy, distribute proxies, import, custom models, playground. Closed at first. */}
-      <ProviderFold title={providerText(t, "optionsTitle", "Options")}>
+      {/* Options: one fold; its title says what is inside (rare and long). */}
+      <div data-testid="provider-options">
+      <Fold title={te("optionsFold")} className="mt-0">
+        <div className="flex flex-col gap-6">
         {!isUpstreamProxyProvider && !isFreeNoAuth && (
-          <>
-            <ConnectionOptions
-              providerId={providerId}
-              providerInfo={providerInfo}
-              isCommandCode={isCommandCode}
-              isCompatible={isCompatible}
-              isOAuth={isOAuth}
-              providerSupportsPat={providerSupportsPat}
-              connections={connections}
-              batchTesting={batchTesting}
-              batchRetesting={batchRetesting}
-              retestingId={retestingId}
-              proxyConfig={proxyConfig}
-              reorderingByAvailability={reorderingByAvailability}
-              handleReorderByAvailability={handleReorderByAvailability}
-              preferClaudeCodeForUnprefixedClaudeModels={preferClaudeCodeForUnprefixedClaudeModels}
-              claudeRoutingSettingsLoaded={claudeRoutingSettingsLoaded}
-              claudeRoutingSettingsLoadError={claudeRoutingSettingsLoadError}
-              savingClaudeRoutingPreference={savingClaudeRoutingPreference}
-              handleToggleClaudeRoutingPreference={handleToggleClaudeRoutingPreference}
-              loadClaudeRoutingSettings={loadClaudeRoutingSettings}
-              codexGlobalServiceMode={codexGlobalServiceMode}
-              codexGlobalServiceModeOptions={codexGlobalServiceModeOptions}
-              codexSettingsLoaded={codexSettingsLoaded}
-              codexSettingsLoadError={codexSettingsLoadError}
-              savingCodexGlobalServiceMode={savingCodexGlobalServiceMode}
-              handleChangeCodexGlobalServiceMode={handleChangeCodexGlobalServiceMode}
-              loadCodexSettings={loadCodexSettings}
-              onSetProxyTarget={setProxyTarget}
-              handleDistributeProxies={handleDistributeProxies}
-              handleBatchTestAll={handleBatchTestAll}
-              gateConnectionFlow={gateConnectionFlow}
-              openApiKeyAddFlow={openApiKeyAddFlow}
-              openPrimaryAddFlow={openPrimaryAddFlow}
-              openExternalLinkFlow={openExternalLinkFlow}
-              handleOpenCommandCodeConnect={handleOpenCommandCodeConnect}
-              commandCodeAuthState={commandCodeAuthState}
-              onOpenOAuthModal={() => setShowOAuthModal(true)}
-              onOpenCodexCliGuide={() => setCodexCliGuideOpen(true)}
-              onOpenImportCodex={() => setImportCodexModalOpen(true)}
-              onOpenImportClaude={() => setImportClaudeModalOpen(true)}
-              onOpenImportGemini={() => setImportGeminiModalOpen(true)}
-              onOpenImportGrokCli={() => setImportGrokCliModalOpen(true)}
-              t={t}
-            />
-            <ProviderAccountRoutingCard
-              providerKey={providerId}
-              connectionCount={connections.length}
-            />
-          </>
+          <ProviderAccountRoutingCard
+            providerKey={providerId}
+            connectionCount={connections.length}
+          />
         )}
         {!isSearchProvider && !isUpstreamProxyProvider && (
           <CustomModelsSection
@@ -760,7 +768,9 @@ export default function ProviderDetailPageClient() {
         )}
         {/* Playground + param filters — extracted to components/ProviderExtraPanels.tsx */}
         <ProviderExtraPanels providerId={providerId} />
-      </ProviderFold>
+        </div>
+      </Fold>
+      </div>
 
       <ProviderModalsPanel
         providerId={providerId}

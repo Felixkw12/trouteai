@@ -12,8 +12,7 @@ export default function BadRequestPage() {
         "If you are using the API, validate the JSON schema locally.",
         "Check the request logs in the dashboard for the exact validation error.",
       ]}
-      primaryAction={{ href: "/dashboard", label: "Open Dashboard" }}
-      secondaryAction={{ href: "/dashboard/logs", label: "Open Logs" }}
+      primaryAction={{ href: "/home", label: "Go to Home" }}
     />
   );
 }

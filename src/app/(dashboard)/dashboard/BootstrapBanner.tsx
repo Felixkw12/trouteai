@@ -1,11 +1,30 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 
 import { useHomeTr } from "./home-start/useHomeTr";
 
-const CODE_CLASS = "font-mono break-all bg-warning/15 px-1 rounded text-xs text-text-main";
+// A long path breaks at its slashes, never in the middle of a word.
+function breakAtSlashes(chunks: ReactNode): ReactNode {
+  const items = Array.isArray(chunks) ? chunks : [chunks];
+  return items.map((item, i) =>
+    typeof item === "string"
+      ? item.split("/").map((part, j, parts) => (
+          <span key={`${i}-${j}`}>
+            {part}
+            {j < parts.length - 1 && (
+              <>
+                /<wbr />
+              </>
+            )}
+          </span>
+        ))
+      : item
+  );
+}
+
+const CODE_CLASS = "font-mono [overflow-wrap:anywhere] bg-warning/15 px-1 rounded text-xs text-text-main";
 
 /**
  * Shown when TRouteAI was started with auto-generated secrets (zero-config mode).
@@ -39,10 +58,10 @@ export default function BootstrapBanner({ envFilePath }: { envFilePath?: string 
           {trRich(
             "bootstrapBody",
             <>
-              They are saved on this server in <code className={CODE_CLASS}>{path}</code>. Back up
+              They are saved on this server in <code className={CODE_CLASS}>{breakAtSlashes(path)}</code>. Back up
               your data folder. It is needed to read your saved provider keys.
             </>,
-            { path, code: (chunks) => <code className={CODE_CLASS}>{chunks}</code> }
+            { path, code: (chunks) => <code className={CODE_CLASS}>{breakAtSlashes(chunks)}</code> }
           )}
         </p>
       </div>

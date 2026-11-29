@@ -1,30 +1,37 @@
+/** The ten items of the menu, in order. Only these can be hidden or ordered on the Menu page. */
 export const HIDEABLE_SIDEBAR_ITEM_IDS = [
   "home",
-  "endpoints",
-  "api-manager",
   "providers",
   "combos",
-  "combos-live",
-  "quota",
-  "costs-quota-share",
+  "api-manager",
   "analytics",
+  "logs",
+  "quota",
+  "costs",
+  "health",
+  "settings",
+] as const;
+
+/** Every other page: a tab, a row, a button or a link on the first screen of the page of its host. */
+export const SIDEBAR_PAGE_ITEM_IDS = [
+  "endpoints",
+  "combos-live",
+  "combos-playground",
+  "playground",
   "analytics-combo-health",
-  "analytics-utilization",
   "cache",
   "provider-stats",
-  "activity",
-  "logs",
   "logs-proxy",
   "logs-console",
   "logs-timeline",
-  "health",
-  "runtime",
-  "costs",
+  "activity",
+  "audit",
+  "analytics-utilization",
+  "costs-quota-share",
   "costs-pricing",
   "costs-budget",
-  "audit",
-  "playground",
-  "settings",
+  "runtime",
+  "proxy",
   "settings-general",
   "settings-appearance",
   "settings-ai",
@@ -39,13 +46,11 @@ export const HIDEABLE_SIDEBAR_ITEM_IDS = [
 
 export type HideableSidebarItemId = (typeof HIDEABLE_SIDEBAR_ITEM_IDS)[number];
 
-/** Sidebar entries that are intentionally always available and cannot be hidden by presets. */
-export type AlwaysVisibleSidebarItemId = "proxy";
+export type SidebarPageItemId = (typeof SIDEBAR_PAGE_ITEM_IDS)[number];
 
-export type SidebarItemId = HideableSidebarItemId | AlwaysVisibleSidebarItemId;
+export type SidebarItemId = HideableSidebarItemId | SidebarPageItemId;
 
-export type SidebarSectionId =
-  "home" | "setup" | "router" | "analytics" | "costs" | "monitoring" | "devtools" | "configuration";
+export type SidebarSectionId = "home" | "setup" | "watch" | "settings" | "pages";
 
 export interface SidebarItemDefinition {
   id: SidebarItemId;
@@ -59,10 +64,14 @@ export interface SidebarItemDefinition {
   icon: string;
   exact?: boolean;
   external?: boolean;
-  /** A page that is not in the menu: the page of the menu it belongs to (the one crumb above it). */
+  /** A page that has no menu item of its own: the item it belongs to (back arrow, active mark). */
   parent?: SidebarItemId;
-  /** Shown only while debug mode is on. */
-  debugOnly?: boolean;
+  /** The page is a tab in the tab bar of its parent's page: no back arrow, the parent's title. */
+  tab?: boolean;
+  /** The page answers and is found by quick search but has no menu item (the settings list). */
+  offMenu?: boolean;
+  /** Other names of the page (the words of older versions) that quick search also finds. */
+  aliases?: readonly string[];
 }
 
 export interface SidebarItemGroup {
@@ -81,16 +90,10 @@ export interface SidebarSectionDefinition {
   titleFallback: string;
   children: readonly SidebarSectionChild[];
   showTitle?: boolean;
+  /** The heading is a link to this address (a plain label otherwise). */
+  headingHref?: string;
   visibility?: "always" | "debug";
   defaultPinned?: boolean;
-}
-
-export type SidebarPresetId = "all" | "minimal" | "developer" | "admin";
-
-export interface SidebarPresetDefinition {
-  id: SidebarPresetId;
-  icon: string;
-  hiddenItems: HideableSidebarItemId[];
 }
 
 export type SidebarItemOrder = Partial<Record<SidebarSectionId, string[]>>;

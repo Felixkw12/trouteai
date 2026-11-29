@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card } from "@/shared/components";
+import { Rows, GroupHead } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 const MODES = [
@@ -13,8 +13,8 @@ const MODES = [
   },
   {
     value: "auto",
-    labelKey: "auto",
-    descKey: "autoDesc",
+    labelKey: "thinkingModeAuto",
+    descKey: "thinkingModeAutoDesc",
     icon: "auto_awesome",
   },
   {
@@ -84,32 +84,26 @@ export default function ThinkingBudgetTab() {
   };
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            psychology
-          </span>
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-text-main">{t("thinkingBudgetTitle")}</h3>
-          <p className="text-sm text-text-muted">{t("thinkingBudgetDesc")}</p>
-        </div>
-        {status === "saved" && (
-          <span className="ml-auto text-xs font-medium text-success flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">check_circle</span> {t("saved")}
-          </span>
-        )}
+    <section>
+      <GroupHead title={t("thinkingBudgetTitle")} />
+      <Rows>
+      <div className="px-4 pt-3">
+        <p className="text-[12.5px] leading-snug text-text-muted">
+          {t("thinkingBudgetDesc")}
+          {status === "saved" && <span className="ms-2 font-medium text-success">{t("saved")}</span>}
+        </p>
       </div>
-
+      <div className="p-4">
       {/* Mode selector */}
-      <div className="grid grid-cols-2 gap-2 mb-5">
+      <div role="radiogroup" aria-label={t("thinkingBudgetTitle")} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {MODES.map((m) => (
           <button
             key={m.value}
+            role="radio"
+            aria-checked={config.mode === m.value}
             onClick={() => save({ mode: m.value })}
             disabled={loading || saving}
-            className={`flex items-start gap-3 p-3 rounded-lg border text-left transition-all ${
+            className={`flex min-h-11 items-start gap-3 p-3 rounded-control border text-left transition-all ${
               config.mode === m.value
                 ? "border-primary/50 bg-primary/5 ring-1 ring-primary/20"
                 : "border-border/50 hover:border-border hover:bg-surface/30"
@@ -136,7 +130,7 @@ export default function ThinkingBudgetTab() {
 
       {/* Custom budget slider */}
       {config.mode === "custom" && (
-        <div className="p-4 rounded-lg bg-surface/30 border border-border/30 mb-4">
+        <div className="p-4 rounded-lg bg-surface/30 border border-border/30 mt-4">
           <div className="flex items-center justify-between mb-3">
             <p className="text-sm font-medium">{t("tokenBudget")}</p>
             <span className="text-sm font-mono tabular-nums text-primary-text">
@@ -164,7 +158,7 @@ export default function ThinkingBudgetTab() {
 
       {/* Adaptive effort level */}
       {config.mode === "adaptive" && (
-        <div className="p-4 rounded-lg bg-surface/30 border border-border/30">
+        <div className="mt-4 p-4 rounded-control bg-surface-2">
           <p className="text-sm font-medium mb-3">{t("baseEffortLevel")}</p>
           <p className="text-xs text-text-muted mb-3">{t("adaptiveHint")}</p>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -173,7 +167,7 @@ export default function ThinkingBudgetTab() {
                 key={e.value}
                 onClick={() => save({ effortLevel: e.value })}
                 disabled={loading || saving}
-                className={`px-3 py-2 rounded-lg text-xs font-medium border transition-all ${
+                className={`min-h-11 px-3 py-2 rounded-control text-xs font-medium border transition-all ${
                   config.effortLevel === e.value
                     ? "border-primary/50 bg-primary/10 text-primary-text"
                     : "border-border/50 text-text-muted hover:border-border"
@@ -185,6 +179,8 @@ export default function ThinkingBudgetTab() {
           </div>
         </div>
       )}
-    </Card>
+      </div>
+      </Rows>
+    </section>
   );
 }

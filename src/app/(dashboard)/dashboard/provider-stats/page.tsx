@@ -9,8 +9,8 @@
 
 import { useState, useEffect, useCallback, Fragment } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/shared/components";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
+import { GroupHead, RefreshBar, Rows, ScrollX, Stat, StatGrid } from "@/shared/components/easy";
 
 interface ProviderStat {
   provider: string;
@@ -176,70 +176,110 @@ export default function ProviderStatsPage() {
     );
   }
 
+  const rateClass = (rate: number) =>
+    rate >= 99 ? "text-success" : rate >= 95 ? "text-warning" : "text-error";
+
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-end gap-3">
-        {lastRefresh && (
-          <span className="text-xs text-text-muted">
-            {t("updated", { time: lastRefresh.toLocaleTimeString() })}
-          </span>
+    <div>
+      <RefreshBar
+        onRefresh={fetchData}
+        label={t("refresh")}
+        updated={lastRefresh ? t("updated", { time: lastRefresh.toLocaleTimeString() }) : undefined}
+      />
+
+      <StatGrid className="mt-3">
+        <Stat icon="analytics" label={t("totalRequests")} value={formatNumber(totalRequests)} />
+        <Stat icon="timer" label={t("avgLatency")} value={formatLatency(avgLatency)} />
+        <Stat
+          icon="check_circle"
+          label={t("successRate")}
+          value={successRate(totalSuccessful, totalRequests)}
+        />
+        <Stat icon="dns" label={t("activeProviders")} value={String(activeProviders)} />
+      </StatGrid>
+
+      <GroupHead title={t("providerBreakdown")} count={activeProviders || undefined} />
+      {/* A phone gets a row per provider (press it for its models); the table is for 640 px and wider. */}
+      <Rows className="sm:hidden">
+        {sortedProviders.length === 0 && (
+          <p className="px-4 py-6 text-center text-sm text-text-muted">{t("noProviderData")}</p>
         )}
-        <button
-          onClick={fetchData}
-          className="p-2 rounded-control border border-border bg-surface hover:bg-surface-2 text-text-muted hover:text-text-main transition-colors"
-          title={t("refresh")}
-        >
-          <span className="material-symbols-outlined text-[18px]">refresh</span>
-        </button>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { icon: "analytics", label: t("totalRequests"), value: formatNumber(totalRequests) },
-          { icon: "timer", label: t("avgLatency"), value: formatLatency(avgLatency) },
-          {
-            icon: "check_circle",
-            label: t("successRate"),
-            value: successRate(totalSuccessful, totalRequests),
-          },
-          { icon: "dns", label: t("activeProviders"), value: String(activeProviders) },
-        ].map((tile) => (
-          <div key={tile.icon} className="rounded-card border border-border bg-surface p-4">
-            <div className="flex items-center gap-1.5 min-w-0">
-              <span
-                className="material-symbols-outlined text-[18px] text-text-muted shrink-0"
-                aria-hidden="true"
-              >
-                {tile.icon}
+        {sortedProviders.map((p) => {
+          const models = modelsByProvider.get(p.provider) ?? [];
+          const isExpanded = expandedProvider === p.provider;
+          const rate = p.totalRequests > 0 ? (p.successfulRequests / p.totalRequests) * 100 : 0;
+          const tool = data?.toolLatency?.[p.provider];
+          const body = (
+            <>
+              <span className="flex items-center justify-between gap-3">
+                <span className="min-w-0 break-words text-[13.5px] font-[550] text-text-main">
+                  {resolveProviderName(p.provider, nodeMap)}
+                </span>
+                <span className={`shrink-0 text-[13.5px] font-semibold tabular-nums ${rateClass(rate)}`}>
+                  {rate.toFixed(1)}%
+                </span>
               </span>
-              <span className="text-xs font-medium text-text-muted truncate" title={tile.label}>
-                {tile.label}
-              </span>
+              <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+                <dt className="text-text-muted">{t("requests")}</dt>
+                <dd className="text-end tabular-nums">{formatNumber(p.totalRequests)}</dd>
+                <dt className="text-text-muted">{t("success")}</dt>
+                <dd className="text-end tabular-nums">{formatNumber(p.successfulRequests)}</dd>
+                <dt className="text-text-muted">{t("avgLatency")}</dt>
+                <dd className="text-end tabular-nums">{formatLatency(p.avgLatencyMs)}</dd>
+                <dt className="text-text-muted">{t("tokensIn")}</dt>
+                <dd className="text-end tabular-nums">{formatNumber(p.totalTokensIn)}</dd>
+                <dt className="text-text-muted">{t("tokensOut")}</dt>
+                <dd className="text-end tabular-nums">{formatNumber(p.totalTokensOut)}</dd>
+                <dt className="text-text-muted">{t("ttftAfterTool")}</dt>
+                <dd className="text-end tabular-nums">{formatLatency(tool?.avgTtftAfterToolMs ?? null)}</dd>
+                <dt className="text-text-muted">{t("gapAfterTool")}</dt>
+                <dd className="text-end tabular-nums">{formatLatency(tool?.avgGapAfterToolMs ?? null)}</dd>
+              </dl>
+            </>
+          );
+          return (
+            <div key={p.provider} data-easy="row">
+              {models.length > 0 ? (
+                <button
+                  type="button"
+                  aria-expanded={isExpanded}
+                  onClick={() => setExpandedProvider(isExpanded ? null : p.provider)}
+                  className="flex min-h-14 w-full cursor-pointer items-center gap-3 px-4 py-3 text-start hover:bg-surface-2"
+                >
+                  <span className="min-w-0 flex-1">{body}</span>
+                  <span
+                    className={`material-symbols-outlined shrink-0 text-[18px] text-text-muted transition-transform ${isExpanded ? "rotate-90" : ""}`}
+                    aria-hidden="true"
+                  >
+                    chevron_right
+                  </span>
+                </button>
+              ) : (
+                <div className="px-4 py-3">{body}</div>
+              )}
+              {isExpanded && models.length > 0 && (
+                <div className="border-t border-border bg-surface-2 px-4 py-2">
+                  {models.map((m) => {
+                    const mRate = m.requests > 0 ? (m.successfulRequests / m.requests) * 100 : 0;
+                    return (
+                      <div key={m.model} className="py-2 [&+&]:border-t [&+&]:border-border">
+                        <p className="break-all font-mono text-xs text-text-main">{m.model}</p>
+                        <p className="mt-0.5 text-xs text-text-muted">
+                          {formatNumber(m.requests)} {t("requests")} · {formatNumber(m.successfulRequests)}{" "}
+                          {t("success")} ·{" "}
+                          <span className={rateClass(mRate)}>{mRate.toFixed(1)}%</span> ·{" "}
+                          {formatLatency(m.avgLatencyMs)}
+                        </p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-              {tile.value}
-            </p>
-          </div>
-        ))}
-      </div>
-
-      {/* Provider Table */}
-      <Card className="p-5">
-        <div className="flex items-center justify-between mb-4">
-          <h2 className="text-sm font-semibold text-text-main flex items-center gap-2">
-            <span className="material-symbols-outlined text-[18px] text-text-muted">
-              table_chart
-            </span>
-            {t("providerBreakdown")}
-          </h2>
-          <span className="text-xs text-text-muted">
-            {t("providerCount", { count: activeProviders })}
-          </span>
-        </div>
-
-        <div className="overflow-x-auto">
+          );
+        })}
+      </Rows>
+      <ScrollX className="hidden rounded-card bg-surface p-2 shadow-[var(--shadow-1)] sm:block">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-border">
@@ -429,22 +469,41 @@ export default function ProviderStatsPage() {
               )}
             </tbody>
           </table>
-        </div>
-      </Card>
+        </ScrollX>
 
       {/* In-Memory Metrics */}
       {data?.comboMetrics && Object.keys(data.comboMetrics).length > 0 && (
-        <Card
-          title={t("comboMetrics")}
-          subtitle={t("comboMetricsDescription")}
-          icon="speed"
-          className="p-5"
-        >
-          <div className="overflow-x-auto">
+        <>
+          <GroupHead title={t("comboMetrics")} />
+          <p className="-mt-1 mb-2.5 text-xs text-text-muted">{t("comboMetricsDescription")}</p>
+          <Rows className="sm:hidden">
+            {Object.entries(data.comboMetrics).map(([name, m]: [string, any]) => (
+              <div key={name} data-easy="row" className="px-4 py-3">
+                <p className="break-words text-[13.5px] font-[550] text-text-main">{name}</p>
+                <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-0.5 text-xs">
+                  <dt className="text-text-muted">{t("requests")}</dt>
+                  <dd className="text-end tabular-nums">
+                    {formatNumber(m.requestCount ?? m.totalRequests ?? 0)}
+                  </dd>
+                  <dt className="text-text-muted">{t("avgTtft")}</dt>
+                  <dd className="text-end tabular-nums">{formatLatency(m.avgTtft ?? m.ttftMs ?? null)}</dd>
+                  <dt className="text-text-muted">{t("avgTotal")}</dt>
+                  <dd className="text-end tabular-nums">
+                    {formatLatency(m.avgLatency ?? m.avgTotalMs ?? null)}
+                  </dd>
+                  <dt className="text-text-muted">{t("success")}</dt>
+                  <dd className="text-end tabular-nums">
+                    {typeof m.successRate === "number" ? `${m.successRate.toFixed(1)}%` : "—"}
+                  </dd>
+                </dl>
+              </div>
+            ))}
+          </Rows>
+          <ScrollX className="hidden rounded-card bg-surface p-2 shadow-[var(--shadow-1)] sm:block">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-2 px-3 text-text-muted font-medium">Combo</th>
+                  <th className="text-left py-2 px-3 text-text-muted font-medium">{t("combo")}</th>
                   <th className="text-right py-2 px-3 text-text-muted font-medium">
                     {t("requests")}
                   </th>
@@ -482,34 +541,34 @@ export default function ProviderStatsPage() {
                 ))}
               </tbody>
             </table>
-          </div>
-        </Card>
+          </ScrollX>
+        </>
       )}
 
       {/* Telemetry Phase Breakdown */}
       {data?.telemetry && Object.keys(data.telemetry).length > 0 && (
-        <Card
-          title={t("requestTelemetry")}
-          subtitle={t("requestTelemetryDescription")}
-          icon="route"
-          className="p-5"
-        >
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <>
+          <GroupHead title={t("requestTelemetry")} />
+          <p className="-mt-1 mb-2.5 text-xs text-text-muted">{t("requestTelemetryDescription")}</p>
+          <StatGrid wideCols={3}>
             {Object.entries(data.telemetry).map(([key, val]: [string, any]) => {
               if (val == null || typeof val === "object") return null;
               return (
-                <div key={key} className="rounded-card border border-border bg-surface p-4">
-                  <p className="text-xs font-medium text-text-muted first-letter:uppercase">
-                    {key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
-                  </p>
-                  <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-                    {typeof val === "number" ? formatNumber(val) : String(val)}
-                  </p>
-                </div>
+                <Stat
+                  key={key}
+                  label={
+                    <span className="first-letter:uppercase">
+                      {t.has(`telemetryLabels.${key}`)
+                        ? t(`telemetryLabels.${key}`)
+                        : key.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
+                    </span>
+                  }
+                  value={typeof val === "number" ? formatNumber(val) : String(val)}
+                />
               );
             })}
-          </div>
-        </Card>
+          </StatGrid>
+        </>
       )}
     </div>
   );

@@ -264,6 +264,20 @@ function applyCooldown(key: string, limiter: Bottleneck, connectionId, retryAfte
   cooldownTimers.set(key, timer);
 }
 
+/**
+ * When the first account of a provider that is paused after a 429 is free again (epoch ms), or
+ * null when none is paused. The answer to a client must not promise a shorter wait than this.
+ */
+export function getAccountPauseEndMs(provider: string): number | null {
+  const now = Date.now();
+  let soonest: number | null = null;
+  for (const [key, until] of cooldownUntil) {
+    if (!key.startsWith(`${provider}:`) || until <= now) continue;
+    if (soonest === null || until < soonest) soonest = until;
+  }
+  return soonest;
+}
+
 function updateAllLimiterSettings() {
   const defaults = buildLimiterDefaults();
   for (const limiter of limiters.values()) {

@@ -33,6 +33,7 @@ interface PaletteItem {
   icon: string;
   label: string;
   subtitle?: string;
+  aliases?: readonly string[];
   external: boolean;
   sectionId: string;
   sectionLabel: string;
@@ -100,13 +101,14 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           if (isSidebarGroup(child)) {
             const subgroupLabel = safeTranslate(child.titleKey, child.titleFallback);
             return child.items
-              .filter((item) => item.parent || !hiddenItems.has(item.id))
+              .filter((item) => item.parent || item.offMenu || !hiddenItems.has(item.id))
               .map<PaletteItem>((item) => ({
                 id: item.id,
                 href: item.href,
                 icon: item.icon,
                 label: safeTranslate(item.i18nKey, item.id),
                 subtitle: item.subtitleKey ? safeTranslate(item.subtitleKey, "") : undefined,
+                aliases: item.aliases,
                 external: item.external ?? false,
                 sectionId: section.id,
                 sectionLabel,
@@ -115,7 +117,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               }));
           }
           const item = child as SidebarItemDefinition;
-          if (!item.parent && hiddenItems.has(item.id)) return [];
+          if (!item.parent && !item.offMenu && hiddenItems.has(item.id)) return [];
           return [
             {
               id: item.id,
@@ -123,6 +125,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
               icon: item.icon,
               label: safeTranslate(item.i18nKey, item.id),
               subtitle: item.subtitleKey ? safeTranslate(item.subtitleKey, "") : undefined,
+              aliases: item.aliases,
               external: item.external ?? false,
               sectionId: section.id,
               sectionLabel,
@@ -140,6 +143,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
       (item) =>
         item.label.toLowerCase().includes(q) ||
         item.subtitle?.toLowerCase().includes(q) ||
+        item.aliases?.some((alias) => alias.toLowerCase().includes(q)) ||
         item.sectionLabel.toLowerCase().includes(q) ||
         item.subgroupLabel?.toLowerCase().includes(q)
     );
@@ -226,14 +230,14 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[12vh]">
-      <div className="absolute inset-0 bg-black/40" onClick={onClose} aria-hidden="true" />
+      <div className="anim-fade-in absolute inset-0 bg-[var(--overlay)] backdrop-blur-[4px]" onClick={onClose} aria-hidden="true" />
       <div
-        className="relative w-full max-w-2xl overflow-hidden rounded-card border border-border bg-surface shadow-elevated"
+        className="anim-rise-in relative w-full max-w-2xl overflow-hidden rounded-modal bg-surface shadow-[var(--shadow-2)]"
         role="dialog"
         aria-modal="true"
         aria-label="Command palette"
       >
-        <div className="flex h-12 items-center gap-2.5 border-b border-border px-4">
+        <div className="flex min-h-14 items-center gap-2.5 border-b border-border px-4">
           <span
             className="material-symbols-outlined shrink-0 text-[18px] text-text-muted"
             aria-hidden="true"
@@ -244,7 +248,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
             ref={inputRef}
             type="text"
             className="min-w-0 flex-1 bg-transparent text-sm text-text-main outline-none placeholder:text-text-muted"
-            placeholder="Search pages, settings, tools..."
+            placeholder="Search pages, settings, tools..." aria-label="Search pages"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -256,7 +260,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
           {query && (
             <button
               type="button"
-              className="flex size-6 items-center justify-center rounded-md text-text-muted transition-colors hover:bg-surface-2 hover:text-text-main"
+              className="easy-iconbtn"
               onClick={() => {
                 setQuery("");
                 setSelectedIndex(0);
@@ -309,7 +313,7 @@ function CommandPaletteDialog({ onClose }: { onClose: () => void }) {
                           >
                             <button
                               type="button"
-                              className={`flex min-h-9 w-full items-center gap-2.5 rounded-md ${
+                              className={`flex min-h-11 w-full items-center gap-2.5 rounded-control ${
                                 subgroup.subgroupLabel ? "ps-6 pe-2.5" : "px-2.5"
                               } py-1.5 text-start transition-colors ${
                                 flatIndex === selectedIndex

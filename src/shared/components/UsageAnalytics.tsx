@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo, useRef, type ReactNode } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import Card from "./Card";
+import Fold from "./easy/Fold";
 import { CardSkeleton } from "./Loading";
 import { fmtCompact as fmt, fmtFull, fmtCost } from "@/shared/utils/formatting";
 import { readFetchErrorMessage } from "@/shared/utils/fetchError";
@@ -30,11 +31,12 @@ import {
 // Main Component
 // ============================================================================
 
-export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode } = {}) {
+export default function UsageAnalytics() {
   const locale = useLocale();
   const t = useTranslations("analytics");
   const tCommon = useTranslations("common");
   const tu = useTranslations("usageTabs");
+  const te = useTranslations("easy");
   const [range, setRange] = useState("30d");
   const [analytics, setAnalytics] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -314,7 +316,7 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
                 icon: "dns",
                 label: t("infraProviders"),
                 value: providerCount,
-                color: "text-indigo-500",
+                color: "text-primary",
               },
               { icon: "vpn_key", label: t("infraApiKeys"), value: s.uniqueApiKeys || 0 },
               { icon: "model_training", label: t("infraModels"), value: s.uniqueModels || 0 },
@@ -345,7 +347,7 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
                 icon: "bolt",
                 label: t("perfFastReq"),
                 value: fmt(s.fastRequests || 0),
-                color: "text-sky-500",
+                color: "text-info",
               },
             ],
           },
@@ -375,7 +377,7 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
                 icon: "network_node",
                 label: t("highlightsDiversity"),
                 value: `${providerDiversity.toFixed(1)}%`,
-                color: "text-sky-500",
+                color: "text-info",
               },
               {
                 icon: "swap_horiz",
@@ -389,18 +391,6 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
       />
 
 
-      {/* Charts and the wide tables: closed at first */}
-      <details className="group rounded-card border border-border bg-surface">
-        <summary className="focus-ring flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 px-4 text-sm font-medium text-text-main [&::-webkit-details-marker]:hidden">
-          {tu("moreCharts")}
-          <span
-            className="material-symbols-outlined text-[20px] text-text-muted transition-transform group-open:rotate-180"
-            aria-hidden="true"
-          >
-            expand_more
-          </span>
-        </summary>
-        <div className="flex min-w-0 flex-col gap-5 border-t border-border p-3">
       {/* Activity Heatmap + Weekly Widgets */}
       <div className="grid grid-cols-1 lg:grid-cols-[2fr_1fr] gap-4 items-stretch">
         <ActivityHeatmap activityMap={analytics?.activityMap} />
@@ -431,6 +421,9 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
         <ApiKeyDonut byApiKey={analytics?.byApiKey} />
       </div>
 
+      {/* The long tables: one fold, titled with what is inside */}
+      <Fold title={te("tablesFold")} className="mt-0">
+        <div className="flex flex-col gap-5">
       {/* Provider Breakdown Table */}
       <ProviderTable byProvider={analytics?.byProvider} />
 
@@ -442,9 +435,8 @@ export default function UsageAnalytics({ moreCharts }: { moreCharts?: ReactNode 
 
       {/* Model Breakdown Table */}
       <ModelTable byModel={analytics?.byModel} summary={s} />
-          {moreCharts}
         </div>
-      </details>
+      </Fold>
     </div>
   );
 }

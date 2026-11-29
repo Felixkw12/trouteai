@@ -1,4 +1,5 @@
-import { getModelInfo, getComboForModel } from "../services/model";
+import { getAccountPauseEndMs } from "@trouteai/open-sse/services/rateLimitManager.ts";
+import { getModelInfo, getComboForModel, listComboNames, noServeSentence } from "../services/model";
 import { clearAccountError, markAccountUnavailable } from "../services/auth";
 import { connectionHasExtraKeys } from "@trouteai/open-sse/services/apiKeyRotator.ts";
 import { createBuiltinAutoCombo } from "@trouteai/open-sse/services/autoCombo/builtinCatalog.ts";
@@ -270,15 +271,21 @@ export async function resolveModelOrError(
         );
         modelInfo.provider = pick;
       } else {
-        const message =
-          (modelInfo as any).errorMessage ||
+        const message = (modelInfo as any).noConnectedCandidate
+          ? noServeSentence(modelStr, await listComboNames())
+          : (modelInfo as any).errorMessage ||
           `Ambiguous model '${modelStr}'. Use provider/model prefix (ex: gh/${modelStr} or cc/${modelStr}).`;
         log.warn("CHAT", message, {
           model: modelStr,
           candidates:
             (modelInfo as any).candidateAliases || (modelInfo as any).candidateProviders || [],
         });
-        return { error: errorResponse(HTTP_STATUS.BAD_REQUEST, message) };
+        return {
+          error: errorResponse(
+            (modelInfo as any).noConnectedCandidate ? HTTP_STATUS.NOT_FOUND : HTTP_STATUS.BAD_REQUEST,
+            message
+          ),
+        };
       }
     } else {
       log.warn("CHAT", "Invalid model format", { model: modelStr });
@@ -582,15 +589,42 @@ export async function executeChatWithBreaker({
   }
 }
 
+/**
+ * The wait told to the client is the longer of the model cool-down and the pause of the account
+ * after its own 429, so a client that waits as told is not refused again.
+ */
+export function waitToTell(
+  provider: string,
+  retryAfter: unknown,
+  retryAfterHuman: unknown
+): { retryAfter: unknown; retryAfterHuman: unknown } {
+  const pauseEnd = getAccountPauseEndMs(provider);
+  if (!pauseEnd) return { retryAfter, retryAfterHuman };
+  const told =
+    retryAfter instanceof Date
+      ? retryAfter.getTime()
+      : typeof retryAfter === "string" || typeof retryAfter === "number"
+        ? new Date(retryAfter).getTime()
+        : NaN;
+  if (Number.isFinite(told) && told >= pauseEnd) return { retryAfter, retryAfterHuman };
+  return {
+    retryAfter: new Date(pauseEnd).toISOString(),
+    retryAfterHuman: `reset after ${Math.max(1, Math.ceil((pauseEnd - Date.now()) / 1000))}s`,
+  };
+}
+
 export function handleNoCredentials(
   credentials: any,
   excludeConnectionId: string | null,
   provider: string,
   model: string,
   lastError: string | null,
-  lastStatus: number | null
+  lastStatus: number | null,
+  unservedMessage: string | null = null
 ) {
   if (credentials?.allRateLimited) {
+    const told = waitToTell(provider, credentials.retryAfter, credentials.retryAfterHuman);
+    credentials = { ...credentials, ...told };
     const errorMsg = lastError || credentials.lastError || "Unavailable";
     // A model cooldown carries the status of the failure behind it (cooldownStatus): only a
     // rate or usage limit is a 429, a cooldown after an outage stays a 5xx.
@@ -671,7 +705,10 @@ export function handleNoCredentials(
     // all disabled. log level is `warn` rather than `error` because zero active
     // credentials is an expected operator-driven state, not a server fault.
     log.warn("AUTH", `No active credentials for provider: ${provider}`);
-    return errorResponse(HTTP_STATUS.NOT_FOUND, `No active credentials for provider: ${provider}`);
+    return errorResponse(
+      HTTP_STATUS.NOT_FOUND,
+      unservedMessage || `No active credentials for provider: ${provider}`
+    );
   }
   log.warn("CHAT", "No more accounts available", { provider });
   return errorResponse(

@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { FieldBlock, StatePill, SwitchRow } from "@/shared/components/easy";
 
 interface FeatureFlagCardProps {
   flag: {
@@ -20,40 +21,13 @@ interface FeatureFlagCardProps {
   saving?: boolean;
 }
 
-const CATEGORY_STYLES: Record<
-  FeatureFlagCardProps["flag"]["category"],
-  { bg: string; border: string; text: string }
-> = {
-  security: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-  network: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-  policies: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-  runtime: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-  cli: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-  health: { bg: "bg-surface-2", border: "border-border", text: "text-text-muted" },
-};
-
-const SOURCE_STYLES: Record<
+const SOURCE_PILL: Record<
   FeatureFlagCardProps["flag"]["source"],
-  { bg: string; border: string; text: string; label: string }
+  { kind: "acc" | "warn" | "off"; key: string }
 > = {
-  db: {
-    bg: "bg-primary/10 dark:bg-primary/20",
-    border: "border-primary/30",
-    text: "text-primary-text",
-    label: "DB",
-  },
-  env: {
-    bg: "bg-warning/10 dark:bg-warning/20",
-    border: "border-warning/30",
-    text: "text-warning",
-    label: "ENV",
-  },
-  default: {
-    bg: "bg-surface-2",
-    border: "border-border dark:border-border",
-    text: "text-text-muted dark:text-text-muted",
-    label: "DEF",
-  },
+  db: { kind: "acc", key: "sourceDb" },
+  env: { kind: "warn", key: "sourceEnv" },
+  default: { kind: "off", key: "sourceDefault" },
 };
 
 function isEnabled(value: string): boolean {
@@ -85,7 +59,7 @@ function EnvPrecedenceWarning({
 }) {
   if (flag.key !== "EXPOSE_CC_DISCOVERY_ALIASES" || flag.source !== "env") return null;
   return (
-    <p className="mb-3 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-xs text-warning">
+    <p className="mt-2 rounded border border-warning/30 bg-warning/10 px-2 py-1 text-xs text-warning">
       {text}
     </p>
   );
@@ -99,114 +73,43 @@ export default function FeatureFlagCard({
 }: FeatureFlagCardProps) {
   const t = useTranslations("featureFlags");
   const enabled = flag.type === "boolean" ? isEnabled(flag.effectiveValue) : false;
-  const category = CATEGORY_STYLES[flag.category];
-  const source = SOURCE_STYLES[flag.source];
+  const source = SOURCE_PILL[flag.source];
 
-  const cardBorder = "border-border";
-
-  return (
-    <div
-      role="group"
-      aria-label={flag.label}
-      className={`rounded-card border bg-surface p-4 transition-colors duration-200 hover:border-text-muted/30 ${cardBorder}`}
-    >
-      {/* Top row: category badge + toggle/select */}
-      <div className="flex items-center justify-between mb-3">
-        <span
-          aria-label={t("categoryLabel", { category: t(`categories.${flag.category}`) })}
-          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium ${category.bg} ${category.border} ${category.text}`}
-        >
-          {t(`categories.${flag.category}`)}
-        </span>
-
-        <div className="flex items-center gap-2">
-          {saving && <Spinner />}
-
-          {flag.type === "boolean" ? (
-            <button
-              role="switch"
-              aria-checked={enabled}
-              aria-label={flag.label}
-              disabled={saving}
-              onClick={() => onToggle(flag.key, enabled ? "false" : "true")}
-              className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${
-                enabled ? "bg-primary" : "bg-surface-2 border border-border"
-              }`}
-            >
-              <span
-                className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white shadow transition-transform ${
-                  enabled ? "translate-x-4" : "translate-x-0.5"
-                }`}
-                aria-hidden="true"
-              />
-            </button>
-          ) : (
-            <select
-              aria-label={flag.label}
-              disabled={saving}
-              value={flag.effectiveValue}
-              onChange={(e) => onToggle(flag.key, e.target.value)}
-              className="rounded-md border border-border bg-bg-subtle px-2 py-0.5 text-xs text-text-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {(flag.enumValues ?? []).map((val) => (
-                <option key={val} value={val} className="bg-card text-text-primary">
-                  {t.has(`enumValues.${val}`) ? t(`enumValues.${val}`) : val}
-                </option>
-              ))}
-            </select>
-          )}
-        </div>
-      </div>
-
-      {/* Flag key + warning icon */}
-      <div className="flex items-center gap-2 mb-1.5">
-        <span className="flex-1 truncate font-mono text-xs font-semibold text-text-primary">
-          {flag.key}
-        </span>
-
+  // The plain sentence is the name; the setting's code name is a small line under it, then the
+  // source as a pill and what else a person must see (restart, caution, reset).
+  const detail = (
+    <>
+      <span
+        className="mt-0.5 block break-all font-mono text-[11px] text-text-muted"
+        title={flag.key}
+      >
+        {flag.key}
+      </span>
+      <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
+        <StatePill kind={source.kind}>{t(source.key)}</StatePill>
+        {flag.requiresRestart && (
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-text-muted">
+            {t("restartTag")}
+          </span>
+        )}
         {flag.warningLevel === "caution" && (
-          <span className="text-sm text-warning" aria-label={t("caution")}>
-            ⚠️
+          <span className="rounded-full bg-warning-soft px-2 py-0.5 text-[11px] text-warning-text">
+            {t("caution")}
           </span>
         )}
         {flag.warningLevel === "danger" && (
-          <span className="text-sm animate-pulse" aria-label={t("danger")}>
-            🔴
+          <span className="rounded-full bg-error-soft px-2 py-0.5 text-[11px] text-error-text">
+            {t("danger")}
           </span>
         )}
-        {flag.requiresRestart && (
-          <span
-            className="rounded border border-border bg-surface-2 px-1 text-[10px] text-text-muted dark:bg-transparent"
-            title={t("requiresRestart")}
-            aria-label={t("requiresRestart")}
-          >
-            restart
-          </span>
-        )}
-      </div>
-
-      {/* Description */}
-      <p className="mb-3 line-clamp-2 text-xs text-text-muted">{flag.description}</p>
-
-      <EnvPrecedenceWarning flag={flag} text={t("ccDiscoveryAliasesEnvWarning")} />
-
-      {/* Bottom row: source badge + reset button */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-1.5">
-          <span className="text-xs text-text-muted">{t("source")}:</span>
-          <span
-            className={`inline-flex items-center rounded border px-1.5 py-0.5 font-mono text-xs font-medium ${source.bg} ${source.border} ${source.text}`}
-          >
-            {source.label}
-          </span>
-        </div>
-
+        {saving && <Spinner />}
         {flag.source === "db" && (
           <button
+            type="button"
             aria-label={t("resetFlag", { label: flag.label })}
             disabled={saving}
             onClick={() => onReset(flag.key)}
-            className="inline-flex items-center gap-1 rounded text-xs text-text-muted transition-colors hover:text-text-primary disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded px-2 text-xs text-text-muted transition-colors hover:text-text-main disabled:cursor-not-allowed disabled:opacity-40 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <span className="material-symbols-outlined text-[14px]" aria-hidden="true">
               refresh
@@ -214,7 +117,41 @@ export default function FeatureFlagCard({
             {t("reset")}
           </button>
         )}
+      </span>
+      <EnvPrecedenceWarning flag={flag} text={t("ccDiscoveryAliasesEnvWarning")} />
+    </>
+  );
+
+  if (flag.type === "boolean") {
+    return (
+      <div role="group" aria-label={flag.label}>
+        <SwitchRow
+          title={flag.description}
+          sub={detail}
+          checked={enabled}
+          disabled={saving}
+          onChange={(next) => onToggle(flag.key, next ? "true" : "false")}
+        />
       </div>
+    );
+  }
+  return (
+    <div role="group" aria-label={flag.label}>
+      <FieldBlock title={flag.description} sub={detail}>
+        <select
+          aria-label={flag.label}
+          disabled={saving}
+          value={flag.effectiveValue}
+          onChange={(e) => onToggle(flag.key, e.target.value)}
+          className="min-h-11 w-full rounded-control border border-border bg-surface px-3 text-sm text-text-main focus:outline-none focus:ring-2 focus:ring-primary/15 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {(flag.enumValues ?? []).map((val) => (
+            <option key={val} value={val}>
+              {t.has(`enumValues.${val}`) ? t(`enumValues.${val}`) : val}
+            </option>
+          ))}
+        </select>
+      </FieldBlock>
     </div>
   );
 }

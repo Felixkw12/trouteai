@@ -1,5 +1,6 @@
 "use client";
 
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 
@@ -26,6 +27,11 @@ interface AccountsOverviewProps {
   entries: AccountsOverviewEntry[];
   showLimits: boolean;
   onAdd: () => void;
+  /** Test every account at once, and bring accounts in from a file: acts on his accounts. */
+  onTestAll: () => void;
+  onImport: () => void;
+  testing: boolean;
+  testBusy: boolean;
 }
 
 const STATUS_STYLE = {
@@ -37,9 +43,18 @@ const STATUS_STYLE = {
 /**
  * The first screen of the Accounts page: the head with Add account, one row per provider
  * that has an account (name, how many, one status word), and the two rows that lead on to the
- * limits and the media providers. The whole catalog stays below, in a closed fold.
+ * limits and the media providers, and Test all and Import from file. The whole catalog stays
+ * below, in a closed fold.
  */
-export default function AccountsOverview({ entries, showLimits, onAdd }: AccountsOverviewProps) {
+export default function AccountsOverview({
+  entries,
+  showLimits,
+  onAdd,
+  onTestAll,
+  onImport,
+  testing,
+  testBusy,
+}: AccountsOverviewProps) {
   const t = useTranslations("providers");
   const connected = entries
     .map((entry) => ({ entry, status: accountStatus(entry.stats) }))
@@ -56,14 +71,11 @@ export default function AccountsOverview({ entries, showLimits, onAdd }: Account
 
   return (
     <section className="flex flex-col gap-3" data-testid="accounts-overview">
-      <div className="flex items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold tracking-tight text-text-main">
-          {providerText(t, "accountsTitle", "Accounts")}
-        </h1>
-        <Button size="sm" icon="add" onClick={onAdd}>
+      <PagePrimary>
+        <Button icon="add" onClick={onAdd}>
           {providerText(t, "addAccount", "Add account")}
         </Button>
-      </div>
+      </PagePrimary>
 
       {connected.length === 0 ? (
         <p className="py-2 text-sm text-text-muted">
@@ -123,6 +135,24 @@ export default function AccountsOverview({ entries, showLimits, onAdd }: Account
           })}
         </ul>
       )}
+
+      <div className="flex flex-wrap items-center gap-2" data-testid="accounts-tools">
+        {connected.length > 0 && (
+          <Button
+            size="sm"
+            variant="secondary"
+            icon="play_arrow"
+            loading={testing}
+            disabled={testBusy}
+            onClick={onTestAll}
+          >
+            {testing ? t("testing") : t("testAll")}
+          </Button>
+        )}
+        <Button size="sm" variant="secondary" icon="upload_file" onClick={onImport}>
+          {providerText(t, "importFromFile", "Import from file")}
+        </Button>
+      </div>
 
       <ul className="flex flex-col gap-2">
           {showLimits && (

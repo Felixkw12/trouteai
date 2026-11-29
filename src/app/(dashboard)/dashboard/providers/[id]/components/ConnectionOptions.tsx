@@ -13,9 +13,12 @@ type ConnectionOptionsProps = Omit<
 };
 
 /**
- * What used to crowd the head of the accounts card, now the body of the closed Options fold:
- * the provider proxy, distribute proxies, test all, reorder, and the import buttons.
+ * The tools of the accounts card, open under its head: the provider proxy, distribute proxies,
+ * test all, reorder, and the import buttons.
  */
+const BTN =
+  "inline-flex min-h-[var(--tap)] cursor-pointer items-center gap-1.5 rounded-control border border-border-strong bg-surface px-3.5 text-xs font-semibold text-text-main hover:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-60";
+
 export default function ConnectionOptions({
   providerId,
   providerInfo,
@@ -159,10 +162,8 @@ export default function ConnectionOptions({
               label: providerInfo?.name || providerId,
             })
           }
-          className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium transition-all ${
-            proxyConfig?.providers?.[providerId]
-              ? "bg-warning/15 text-warning hover:bg-warning/25"
-              : "bg-surface-2 text-text-muted hover:text-text-main hover:bg-border"
+          className={`${BTN} ${
+            proxyConfig?.providers?.[providerId] ? "!border-warning/50 !text-warning" : ""
           }`}
           title={
             proxyConfig?.providers?.[providerId]
@@ -191,11 +192,7 @@ export default function ConnectionOptions({
           <button
             onClick={handleBatchTestAll}
             disabled={batchTesting || batchRetesting || !!retestingId}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition-colors ${
-              batchTesting
-                ? "bg-primary/20 border-primary/40 text-primary animate-pulse"
-                : "bg-bg-subtle border-border text-text-muted hover:text-text-primary hover:border-primary/40"
-            }`}
+            className={`${BTN} ${batchTesting ? "animate-pulse !border-primary/40 !text-primary" : ""}`}
             title={t("testAll")}
             aria-label={t("testAll")}
           >

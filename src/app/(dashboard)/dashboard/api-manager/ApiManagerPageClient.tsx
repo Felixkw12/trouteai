@@ -1,5 +1,6 @@
 "use client";
 
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 import { useState, useEffect, useMemo, useCallback, memo, useRef, useId } from "react";
 import { Card, Button, Input, Modal, CardSkeleton } from "@/shared/components";
@@ -976,14 +977,11 @@ export default function ApiManagerPageClient() {
       {/* Keys List Card — the header carries the page's main action (Create key). */}
       <Card>
         <div className="flex items-center justify-between gap-3 mb-4">
-          <h1 className="text-2xl font-semibold">
-            {tr("keysTitle", "Keys")}
-            <span className="ml-1.5 text-sm font-normal text-text-muted">
-              {isFiltered
-                ? `(${t("shownOf", { shown: filteredKeys.length, total: keys.length })})`
-                : `(${keys.length})`}
-            </span>
-          </h1>
+          <p className="text-sm text-text-muted">
+            {isFiltered
+              ? t("shownOf", { shown: filteredKeys.length, total: keys.length })
+              : t("keysCount", { count: keys.length })}
+          </p>
           <div className="flex items-center gap-2">
             {keys.length > 10 && (
               <Button
@@ -996,9 +994,11 @@ export default function ApiManagerPageClient() {
                 {tr("filterButton", "Filter")}
               </Button>
             )}
-            <Button icon="add" onClick={openCreateKeyModal} data-testid="keys-create">
-              {tr("createKeyShort", "Create key")}
-            </Button>
+            <PagePrimary>
+              <Button icon="add" onClick={openCreateKeyModal} data-testid="keys-create">
+                {tr("createKeyShort", "Create key")}
+              </Button>
+            </PagePrimary>
           </div>
         </div>
 

@@ -21,14 +21,14 @@ export default function AdvancedSettingsGroup({
   const panelId = useId();
 
   return (
-    <section className="rounded-card border border-border bg-surface">
+    <section data-easy="fold" className="rounded-card bg-surface shadow-[var(--shadow-1)]">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-controls={panelId}
         className={cn(
-          "flex w-full items-center gap-3 px-4 py-3 text-start rounded-card",
+          "flex min-h-11 w-full items-center gap-3 px-4 py-2 text-start rounded-card",
           "hover:bg-surface-2/60 transition-colors",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         )}

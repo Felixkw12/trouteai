@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, Toggle } from "@/shared/components";
+import { SwitchRow } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 export default function LogToolSourcesCard() {
@@ -50,21 +50,12 @@ export default function LogToolSourcesCard() {
   };
 
   return (
-    <Card>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              troubleshoot
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">{t("logToolSourcesToggle")}</h3>
-            <p className="text-sm text-muted-foreground">{t("logToolSourcesDescription")}</p>
-          </div>
-        </div>
-        <Toggle checked={logToolSources} onChange={updateLogToolSources} disabled={loading} />
-      </div>
-    </Card>
+    <SwitchRow
+      title={t("logToolSourcesToggle")}
+      sub={t("logToolSourcesDescription")}
+      checked={logToolSources}
+      onChange={updateLogToolSources}
+      disabled={loading}
+    />
   );
 }

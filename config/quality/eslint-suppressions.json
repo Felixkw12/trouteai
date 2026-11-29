@@ -473,14 +473,6 @@
       "count": 6
     }
   },
-  "src/shared/components/Sidebar.tsx": {
-    "@next/next/no-img-element": {
-      "count": 1
-    },
-    "react-hooks/set-state-in-effect": {
-      "count": 2
-    }
-  },
   "src/shared/components/UsageStats.tsx": {
     "react-hooks/preserve-manual-memoization": {
       "count": 1

@@ -530,13 +530,15 @@ export default function ConnectionRow({
     >
       <div className="flex items-center gap-3">
         {onToggleSelect && (
-          <input
-            type="checkbox"
-            checked={isSelected}
-            onChange={onToggleSelect}
-            aria-label={displayName}
-            className="size-4 shrink-0 cursor-pointer rounded border-border text-primary focus:ring-primary/30"
-          />
+          <label className="flex shrink-0 cursor-pointer items-center justify-center [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={onToggleSelect}
+              aria-label={displayName}
+              className="size-5 shrink-0 cursor-pointer rounded border-border text-primary focus:ring-primary/30"
+            />
+          </label>
         )}
         <span className="material-symbols-outlined shrink-0 text-base text-text-muted">
           {isOAuth ? "lock" : "key"}

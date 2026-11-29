@@ -915,9 +915,11 @@ export async function getRecentLogs(limit = 200) {
     const rows = db
       .prepare(
         `
-        SELECT timestamp, model, provider, account, tokens_in, tokens_out, status
-        FROM call_logs
-        ORDER BY timestamp DESC
+        SELECT c.timestamp, c.model, COALESCE(pn.name, c.provider) AS provider, c.account,
+               c.tokens_in, c.tokens_out, c.status
+        FROM call_logs c
+        LEFT JOIN provider_nodes pn ON pn.id = c.provider
+        ORDER BY c.timestamp DESC
         LIMIT ?
       `
       )
@@ -926,7 +928,7 @@ export async function getRecentLogs(limit = 200) {
     return rows.map((row) => {
       const timestamp =
         typeof row.timestamp === "string" ? row.timestamp : new Date().toISOString();
-      const provider = typeof row.provider === "string" ? row.provider.toUpperCase() : "-";
+      const provider = typeof row.provider === "string" ? row.provider : "-";
       const model = typeof row.model === "string" ? row.model : "-";
       const account = typeof row.account === "string" ? row.account : "-";
       const tokensIn = toNumber(row.tokens_in);

@@ -286,7 +286,7 @@ function OAuthRemoteAccessNotices({
   }
 
   return (
-    <div className="rounded-lg border border-blue-500/30 bg-blue-500/10 p-3 text-xs text-blue-200">
+    <div className="rounded-lg border border-primary/30 bg-primary-soft p-3 text-xs text-text-main">
       <span className="material-symbols-outlined text-sm align-middle mr-1">info</span>
       {t("remoteAccessInfo")}
     </div>

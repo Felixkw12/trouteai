@@ -10,6 +10,7 @@ import { getProviderDisplayName } from "@/lib/display/names";
 import { useTranslations } from "next-intl";
 import { useNotificationStore } from "@/store/notificationStore";
 import HowToConnectCard from "./HowToConnectCard";
+import { CopyField, StatePill } from "@/shared/components/easy";
 
 type TranslationValues = Record<string, string | number | boolean | Date>;
 
@@ -357,76 +358,32 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
           )}
         </p>
 
-        {/* Active URLs bar */}
-        {activeUrls.length > 0 && (
-          <div className="mb-4 rounded-card border border-border bg-surface p-3">
-            <p className="text-[10px] font-semibold text-primary-text uppercase tracking-wider mb-2">
-              {t("activeEndpoints")}
-            </p>
-            <div className="flex flex-col gap-1.5">
+        {/* Every address to copy: one shared copy field each */}
+        <div className="flex flex-col gap-4">
+          {activeUrls.length > 0 && (
+            <div className="flex flex-col gap-3">
+              <p className="text-[12.5px] font-semibold text-text-muted">{t("activeEndpoints")}</p>
               {activeUrls.map(({ label, url, key }) => (
-                <div key={key} className="flex items-center gap-2 min-w-0">
-                  <span className="w-1.5 h-1.5 rounded-full bg-success shrink-0" />
-                  <span className="text-xs text-text-muted min-w-20 shrink-0">{label}</span>
-                  <code className="text-xs font-mono text-text-main flex-1 truncate min-w-0">
-                    {url}
-                  </code>
-                  <button
-                    onClick={() => void copy(url, key)}
-                    aria-label={t("copyUrlTitle", { url })}
-                    className="shrink-0 flex items-center gap-1 px-2 py-0.5 rounded-control border border-border text-text-muted hover:bg-surface-2 hover:text-text-main transition-colors"
-                  >
-                    <span className="material-symbols-outlined text-[12px]">
-                      {copied === key ? "check" : "content_copy"}
-                    </span>
-                  </button>
-                </div>
+                <CopyField key={key} label={label} value={url} />
               ))}
             </div>
-          </div>
-        )}
-
-        {/* Connection rows */}
-        <div className="flex flex-col">
-          {/* Local Server */}
-          <div className="flex items-center gap-3 py-3">
-            <span className="material-symbols-outlined text-[18px] text-success shrink-0">
-              computer
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-baseline gap-1 flex-wrap">
-                <span className="text-sm font-medium">{t("localServer")}</span>
+          )}
+          <div className="flex flex-col gap-3 border-t border-border pt-4">
+            <div className="flex min-h-11 flex-wrap items-center justify-between gap-2">
+              <p className="text-sm font-medium text-text-main">
+                {t("localServer")}
                 {resolvedMachineId && (
-                  <span className="text-xs text-text-muted">· {resolvedMachineId.slice(0, 8)}</span>
+                  <span className="ml-1.5 text-xs font-normal text-text-muted">
+                    {resolvedMachineId.slice(0, 8)}
+                  </span>
                 )}
-                {lanUrls.map((url) => (
-                  <button
-                    key={url}
-                    onClick={() => void copy(url, `lan_${url}`)}
-                    title={t("copyUrlTitle", { url })}
-                    className="inline-flex items-center gap-0.5 text-[10px] text-text-muted hover:text-text transition-colors"
-                  >
-                    <code className="font-mono">{url.replace(/^https?:\/\//, "")}</code>
-                    <span className="material-symbols-outlined text-[10px] opacity-60">
-                      {copied === `lan_${url}` ? "check" : "content_copy"}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              </p>
+              <StatePill kind="ok">{t("statusRunning")}</StatePill>
             </div>
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium bg-success/10 border border-success/30 text-success shrink-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse" />
-              {t("statusRunning")}
-            </span>
-            <button
-              onClick={() => void copy(localApiUrl, "endpoint_url")}
-              className="shrink-0 flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-md border border-border/70 text-text-muted hover:text-text hover:border-border transition-colors"
-            >
-              <span className="material-symbols-outlined text-[14px]">
-                {copied === "endpoint_url" ? "check" : "content_copy"}
-              </span>
-              {copied === "endpoint_url" ? tc("copied") : tc("copy")}
-            </button>
+            <CopyField value={localApiUrl} />
+            {lanUrls.map((url) => (
+              <CopyField key={url} value={url} />
+            ))}
           </div>
         </div>
 
@@ -436,7 +393,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
             <p className="font-medium text-sm">{t("customSystemPromptTitle")}</p>
             <p className="text-sm text-text-muted">{t("customSystemPromptDescription")}</p>
           </div>
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex w-full items-center gap-3 sm:w-auto sm:shrink-0">
             {customSystemPromptEnabled && (
               <Input
                 type="text"
@@ -445,7 +402,7 @@ export default function APIPageClient({ machineId }: Readonly<APIPageClientProps
                 onBlur={(e) => void saveCustomSystemPrompt(e.target.value)}
                 maxLength={10000}
                 placeholder={t("customSystemPromptPlaceholder")}
-                className="w-64 text-xs"
+                className="w-full text-xs sm:w-64"
               />
             )}
             <Toggle

@@ -177,7 +177,7 @@ export function ModelVisibilityToolbar({
               type="button"
               aria-pressed={visibilityFilter === f}
               onClick={() => onVisibilityFilterChange(f)}
-              className={`rounded px-2 py-1 text-xs ${
+              className={`rounded px-2 py-1 text-xs [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11 ${
                 visibilityFilter === f
                   ? "bg-primary text-primary-foreground"
                   : "text-text-muted hover:text-text-main"
@@ -196,7 +196,7 @@ export function ModelVisibilityToolbar({
         type="button"
         onClick={onSelectAll}
         disabled={selectAllDisabled}
-        className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] [@media(pointer:coarse)]:min-h-11 text-text-main disabled:cursor-not-allowed disabled:opacity-50"
         title={providerText(t, "allModelsOn", "All on")}
       >
         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -208,7 +208,7 @@ export function ModelVisibilityToolbar({
         type="button"
         onClick={onDeselectAll}
         disabled={deselectAllDisabled}
-        className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] [@media(pointer:coarse)]:min-h-11 text-text-main disabled:cursor-not-allowed disabled:opacity-50"
         title={providerText(t, "allModelsOff", "All off")}
       >
         <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
@@ -223,7 +223,7 @@ export function ModelVisibilityToolbar({
             aria-haspopup="menu"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((open) => !open)}
-            className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] text-text-main"
+            className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] [@media(pointer:coarse)]:min-h-11 text-text-main"
           >
             <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {testingAll ? "progress_activity" : "tune"}
@@ -249,7 +249,7 @@ export function ModelVisibilityToolbar({
                     onTestAll();
                   }}
                   disabled={testingAll}
-                  className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] text-text-main disabled:cursor-not-allowed disabled:opacity-50"
+                  className="flex items-center gap-1.5 rounded-lg border border-border bg-transparent px-2.5 py-1 text-[12px] [@media(pointer:coarse)]:min-h-11 text-text-main disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
                     science
@@ -270,7 +270,7 @@ export function ModelVisibilityToolbar({
                     type="checkbox"
                     checked={autoHideFailed ?? false}
                     onChange={(e) => onAutoHideFailedChange(e.target.checked)}
-                    className="rounded border-border bg-sidebar"
+                    className="size-5 rounded border-border bg-sidebar"
                   />
                   {providerText(t, "hideFailedAuto", "Auto-hide failed")}
                 </label>
@@ -308,7 +308,7 @@ export function ModelVisibilityToolbar({
                   role="menuitemcheckbox"
                   aria-checked={!!sortFreeFirst}
                   onClick={() => onSortFreeFirstChange(!sortFreeFirst)}
-                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] ${
+                  className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[12px] [@media(pointer:coarse)]:min-h-11 ${
                     sortFreeFirst
                       ? "border-primary bg-primary/10 text-primary"
                       : "border-border bg-transparent text-text-main"
@@ -470,7 +470,7 @@ export default function ModelRow({
         )}
         <button
           onClick={() => onCopy(fullModel, `model-${model.id}`)}
-          className="rounded p-0.5 text-text-muted hover:bg-sidebar hover:text-primary"
+          className="inline-flex items-center justify-center rounded p-0.5 text-text-muted hover:bg-sidebar hover:text-primary [@media(pointer:coarse)]:size-11"
           title={t("copyModel")}
         >
           <span className="material-symbols-outlined text-sm">
@@ -483,7 +483,7 @@ export default function ModelRow({
           <button
             onClick={() => onTestModel(model.id, fullModel)}
             disabled={testingModel}
-            className={`rounded p-0.5 hover:bg-sidebar transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${testStatus === "ok" ? "text-success" : testStatus === "error" ? "text-error" : "text-text-muted hover:text-primary"}`}
+            className={`inline-flex items-center justify-center [@media(pointer:coarse)]:size-11 rounded p-0.5 hover:bg-sidebar transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${testStatus === "ok" ? "text-success" : testStatus === "error" ? "text-error" : "text-text-muted hover:text-primary"}`}
             title={
               testingModel
                 ? t("testingModel")

@@ -9,8 +9,6 @@ import type {
   SidebarItemDefinition,
   SidebarSectionChild,
   SidebarSectionDefinition,
-  SidebarPresetDefinition,
-  SidebarPresetId,
 } from "./sidebarVisibility/types";
 
 export const SIDEBAR_ICON_ACCENTS: Partial<Record<SidebarItemId, string>> = {
@@ -104,92 +102,37 @@ export function getSectionItems(
   );
 }
 
-// ─── Ordering & preset setting keys ──────────────────────────────────────────
+// ─── Ordering & setting keys ──────────────────────────────────────────────────
 
 export const HIDDEN_SIDEBAR_ITEMS_SETTING_KEY = "hiddenSidebarItems";
 export const SIDEBAR_SECTION_ORDER_KEY = "sidebarSectionOrder";
 export const SIDEBAR_ITEM_ORDER_KEY = "sidebarItemOrder";
-export const SIDEBAR_PRESET_KEY = "sidebarActivePreset";
 export const SIDEBAR_SETTINGS_UPDATED_EVENT = "trouteai:settings-updated";
 
-// The simple menu (default on fresh installs): the six pages. The sidebar footer toggle switches between this and "all".
-const MINIMAL_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
-  "home",
-  "providers",
-  "combos",
-  "api-manager",
-  "analytics",
-  "settings",
-]);
+/** Set to true by the Menu page whenever a person saves a menu choice there. */
+export const SIDEBAR_CHOICE_MADE_KEY = "sidebarChoiceMade";
 
-const DEVELOPER_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
-  "home",
-  "endpoints",
-  "api-manager",
-  "providers",
-  "combos",
-  "quota",
-  "analytics",
-  "analytics-combo-health",
-  "costs",
-  "cache",
-  "logs",
-  "health",
-  "runtime",
-  "playground",
-  "settings",
-  "settings-general",
-  "settings-routing",
-  "settings-resilience",
-  "settings-sidebar",
-]);
-
-const ADMIN_SHOWN: ReadonlySet<HideableSidebarItemId> = new Set([
-  "home",
-  "endpoints",
-  "api-manager",
-  "providers",
-  "combos",
-  "quota",
-  "analytics",
-  "analytics-combo-health",
-  "analytics-utilization",
-  "costs",
-  "costs-pricing",
-  "costs-budget",
-  "costs-quota-share",
-  "cache",
-  "logs",
-  "activity",
-  "health",
-  "runtime",
-  "audit",
-  "settings",
-  "settings-general",
-  "settings-routing",
-  "settings-resilience",
-  "settings-security",
-  "settings-feature-flags",
-  "settings-sidebar",
-]);
-
-function buildHiddenList(shown: ReadonlySet<HideableSidebarItemId>): HideableSidebarItemId[] {
-  return HIDEABLE_SIDEBAR_ITEM_IDS.filter((id) => !shown.has(id));
-}
-
-export const SIDEBAR_PRESETS: readonly SidebarPresetDefinition[] = [
-  { id: "all", icon: "select_all", hiddenItems: [] },
-  { id: "minimal", icon: "minimize", hiddenItems: buildHiddenList(MINIMAL_SHOWN) },
-  { id: "developer", icon: "code", hiddenItems: buildHiddenList(DEVELOPER_SHOWN) },
-  { id: "admin", icon: "admin_panel_settings", hiddenItems: buildHiddenList(ADMIN_SHOWN) },
+// What versions 1.0.12 and 1.0.13 stored as the default of a fresh install: every page of the old
+// menu but six hidden. It is no choice of a person (see isUntouchedMinimalMenu).
+const LEGACY_MINIMAL_HIDDEN: readonly string[] = [
+  "endpoints", "combos-live", "quota", "costs-quota-share", "analytics-combo-health",
+  "analytics-utilization", "cache", "provider-stats", "activity", "logs", "logs-proxy",
+  "logs-console", "logs-timeline", "health", "runtime", "costs", "costs-pricing", "costs-budget",
+  "audit", "playground", "settings-general", "settings-appearance", "settings-ai",
+  "settings-routing", "settings-resilience", "settings-advanced", "settings-security",
+  "settings-feature-flags", "settings-cache", "settings-sidebar",
 ];
 
-/** Preset applied when no sidebar layout has been saved yet (fresh installs). */
-export const DEFAULT_SIDEBAR_PRESET_ID: SidebarPresetId = "minimal";
-
-/** Hidden item ids of a preset, as a new array that callers can store or send as-is. */
-export function getSidebarPresetHiddenItems(presetId: SidebarPresetId): HideableSidebarItemId[] {
-  return [...(SIDEBAR_PRESETS.find((preset) => preset.id === presetId)?.hiddenItems ?? [])];
+/**
+ * True for a saved hidden list that is exactly the minimal list of 1.0.12 and 1.0.13 and was not
+ * made on the Menu page of this version: it counts as no choice and every item is shown.
+ */
+export function isUntouchedMinimalMenu(hidden: unknown, choiceMade: unknown): boolean {
+  if (choiceMade === true || !Array.isArray(hidden)) return false;
+  return (
+    hidden.length === LEGACY_MINIMAL_HIDDEN.length &&
+    LEGACY_MINIMAL_HIDDEN.every((id) => hidden.includes(id))
+  );
 }
 
 // ─── Ordering utilities ───────────────────────────────────────────────────────

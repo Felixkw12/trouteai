@@ -546,11 +546,11 @@ export default function ProxyConfigModal({
         <div className="flex flex-col gap-5">
           {/* Inheritance indicator */}
           {level !== "global" && !hasOwnProxy && inheritedFrom && (
-            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-sm">
-              <span className="material-symbols-outlined text-blue-400 text-base">
+            <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-primary-soft border border-primary/20 text-sm">
+              <span className="material-symbols-outlined text-primary text-base">
                 subdirectory_arrow_right
               </span>
-              <span className="text-blue-300">
+              <span className="text-text-main">
                 {t("inheritingFrom")} <strong>{inheritedFrom.level}</strong>:{" "}
                 {inheritedFrom.proxy?.type}
                 ://{inheritedFrom.proxy?.host}:{inheritedFrom.proxy?.port}
@@ -568,7 +568,7 @@ export default function ProxyConfigModal({
                 onClick={() => setMode("saved")}
                 className={`px-3 py-2 rounded text-sm border transition-colors ${
                   mode === "saved"
-                    ? "bg-primary text-white border-primary"
+                    ? "bg-primary text-on-primary border-primary"
                     : "bg-bg-subtle text-text-muted border-border"
                 }`}
               >
@@ -578,7 +578,7 @@ export default function ProxyConfigModal({
                 onClick={() => setMode("custom")}
                 className={`px-3 py-2 rounded text-sm border transition-colors ${
                   mode === "custom"
-                    ? "bg-primary text-white border-primary"
+                    ? "bg-primary text-on-primary border-primary"
                     : "bg-bg-subtle text-text-muted border-border"
                 }`}
               >
@@ -620,7 +620,7 @@ export default function ProxyConfigModal({
                       onClick={() => setProxyType(t.value)}
                       className={`flex-1 px-4 py-2 rounded-md text-sm font-medium transition-all ${
                         proxyType === t.value
-                          ? "bg-primary text-white shadow-sm"
+                          ? "bg-primary text-on-primary shadow-sm"
                           : "text-text-muted hover:text-text-primary hover:bg-black/5 dark:hover:bg-white/5"
                       }`}
                     >

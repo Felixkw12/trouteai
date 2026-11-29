@@ -520,7 +520,7 @@ async function applyContinuityFilters(
             excluded: exhaustion.excluded,
             attemptOrder: [],
             terminalReason: exhaustion.terminalReason,
-            recovery: buildRecoveryHint("no_executable_targets"),
+            recovery: buildRecoveryHint("capability_mismatch"),
           },
           { code: "capability_mismatch", type: "invalid_request_error" }
         ),

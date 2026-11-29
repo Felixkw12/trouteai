@@ -1,441 +1,68 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
-import {
-  DndContext,
-  closestCenter,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  SortableContext,
-  useSortable,
-  verticalListSortingStrategy,
-  arrayMove,
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
-import { Card, Toggle } from "@/shared/components";
-import { cn } from "@/shared/utils/cn";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY,
-  HIDEABLE_SIDEBAR_GROUP_IDS,
-  normalizeHiddenSidebarGroupLabels,
-  type HideableSidebarGroupId,
-} from "@/shared/constants/sidebarGroupVisibility";
+import Toggle from "@/shared/components/Toggle";
 import {
   HIDDEN_SIDEBAR_ITEMS_SETTING_KEY,
-  SIDEBAR_SECTION_ORDER_KEY,
   SIDEBAR_ITEM_ORDER_KEY,
-  SIDEBAR_PRESET_KEY,
+  SIDEBAR_CHOICE_MADE_KEY,
   SIDEBAR_SETTINGS_UPDATED_EVENT,
   SIDEBAR_SECTIONS,
-  SIDEBAR_PRESETS,
-  DEFAULT_SIDEBAR_PRESET_ID,
-  applySectionOrder,
   applyItemOrder,
+  getSectionItems,
   normalizeHiddenSidebarItems,
-  HIDEABLE_SIDEBAR_ITEM_IDS,
   type HideableSidebarItemId,
-  type SidebarItemId,
-  type SidebarSectionId,
-  type SidebarItemOrder,
-  type SidebarPresetId,
-  type SidebarSectionDefinition,
-  type SidebarSectionChild,
   type SidebarItemDefinition,
-  type SidebarItemGroup,
+  type SidebarItemOrder,
+  type SidebarSectionId,
 } from "@/shared/constants/sidebarVisibility";
 
-// ─── Sortable section row ──────────────────────────────────────────────────────
-
-interface SortableSectionProps {
-  section: SidebarSectionDefinition & { title: string };
-  hiddenSet: Set<HideableSidebarItemId>;
-  hiddenGroupLabelsSet: Set<HideableSidebarGroupId>;
-  itemOrder: string[];
-  onToggleItem: (id: HideableSidebarItemId) => void;
-  onToggleGroupLabel: (id: HideableSidebarGroupId) => void;
-  onItemReorder: (sectionId: SidebarSectionId, newOrder: string[]) => void;
-  getLabel: (key: string, fallback: string) => string;
-}
-
-function SortableSection({
-  section,
-  hiddenSet,
-  hiddenGroupLabelsSet,
-  itemOrder,
-  onToggleItem,
-  onToggleGroupLabel,
-  onItemReorder,
-  getLabel,
-}: SortableSectionProps) {
-  const tSidebar = useTranslations("sidebar");
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id: section.id,
-  });
-  const style = { transform: CSS.Transform.toString(transform), transition };
-
-  const [expanded, setExpanded] = useState(true);
-
-  const allChildren = section.children as SidebarSectionChild[];
-  const getChildId = (c: SidebarSectionChild) =>
-    "type" in c && c.type === "group" ? c.id : (c as SidebarItemDefinition).id;
-
-  const orderedChildren = applyItemOrder(allChildren, itemOrder);
-  const childIds = orderedChildren.map(getChildId);
-  const sensors = useSensors(useSensor(PointerSensor));
-
-  const handleItemDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIdx = childIds.indexOf(active.id as string);
-    const newIdx = childIds.indexOf(over.id as string);
-    if (oldIdx === -1 || newIdx === -1) return;
-    onItemReorder(section.id as SidebarSectionId, arrayMove(childIds, oldIdx, newIdx));
-  };
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn(
-        "rounded-lg border border-border bg-surface/40 transition-shadow",
-        isDragging && "shadow-lg opacity-80"
-      )}
-    >
-      {/* Section header */}
-      <div className="flex items-center gap-2 px-4 py-3 border-b border-border/70">
-        <button
-          {...listeners}
-          {...attributes}
-          className="text-text-muted/70 hover:text-text-muted cursor-grab active:cursor-grabbing touch-none shrink-0"
-          title={tSidebar("dragReorderSection")}
-          aria-label={tSidebar("dragReorderSection")}
-        >
-          <span className="material-symbols-outlined text-[18px]">drag_indicator</span>
-        </button>
-        <button
-          onClick={() => setExpanded((p) => !p)}
-          className="flex-1 flex items-center gap-2 text-left"
-        >
-          <span className="text-xs font-medium text-text-muted">{section.title}</span>
-          <span
-            className={cn(
-              "material-symbols-outlined text-[14px] text-text-muted/70 transition-transform ml-auto",
-              expanded && "rotate-180"
-            )}
-          >
-            expand_more
-          </span>
-        </button>
-      </div>
-
-      {/* Section children with inner DnD */}
-      {expanded && (
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={handleItemDragEnd}
-        >
-          <SortableContext items={childIds} strategy={verticalListSortingStrategy}>
-            <div className="divide-y divide-border/70">
-              {orderedChildren.map((child) => {
-                if ("type" in child && child.type === "group") {
-                  const group = child as SidebarItemGroup;
-                  return (
-                    <SortableChildRow key={group.id} id={group.id}>
-                      <GroupRow
-                        group={group}
-                        hiddenSet={hiddenSet}
-                        hiddenGroupLabelsSet={hiddenGroupLabelsSet}
-                        onToggleItem={onToggleItem}
-                        onToggleGroupLabel={onToggleGroupLabel}
-                        getLabel={getLabel}
-                      />
-                    </SortableChildRow>
-                  );
-                }
-                const item = child as SidebarItemDefinition;
-                return (
-                  <SortableChildRow key={item.id} id={item.id}>
-                    <ItemRow
-                      item={item}
-                      hiddenSet={hiddenSet}
-                      onToggleItem={onToggleItem}
-                      getLabel={getLabel}
-                    />
-                  </SortableChildRow>
-                );
-              })}
-            </div>
-          </SortableContext>
-        </DndContext>
-      )}
-    </div>
-  );
-}
-
-// ─── Sortable child row wrapper ────────────────────────────────────────────────
-
-function SortableChildRow({ id, children }: { id: string; children: React.ReactNode }) {
-  const tSidebar = useTranslations("sidebar");
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
-    id,
-  });
-  const style = { transform: CSS.Transform.toString(transform), transition };
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={cn("flex items-start gap-2", isDragging && "opacity-60")}
-    >
-      <button
-        {...listeners}
-        {...attributes}
-        className="mt-3.5 ml-4 text-text-muted/70 hover:text-text-muted cursor-grab active:cursor-grabbing touch-none shrink-0"
-        title={tSidebar("dragReorderItem")}
-        aria-label={tSidebar("dragReorderItem")}
-      >
-        <span className="material-symbols-outlined text-[14px]">drag_indicator</span>
-      </button>
-      <div className="flex-1 min-w-0">{children}</div>
-    </div>
-  );
-}
-
-// ─── Item row ─────────────────────────────────────────────────────────────────
-
-interface ItemRowProps {
-  item: SidebarItemDefinition;
-  hiddenSet: Set<HideableSidebarItemId>;
-  onToggleItem: (id: HideableSidebarItemId) => void;
-  getLabel: (key: string, fallback: string) => string;
-}
-
-// Items that must always remain visible (safety guard). "Sidebar" settings is not protected: the
-// simple (minimal) preset hides it, and the sidebar footer "Show all menus" toggle is the
-// always-available way back to the full menu.
-const PROTECTED_ITEM_IDS = new Set<SidebarItemId>(["proxy"]);
-
-function isHideableSidebarItemId(id: SidebarItemId): id is HideableSidebarItemId {
-  return HIDEABLE_SIDEBAR_ITEM_IDS.includes(id as HideableSidebarItemId);
-}
-
-function GroupItemVisibilityControl({
-  item,
-  hiddenSet,
-  onToggleItem,
-}: {
-  item: SidebarItemDefinition;
-  hiddenSet: Set<HideableSidebarItemId>;
-  onToggleItem: (id: HideableSidebarItemId) => void;
-}) {
-  const tSidebar = useTranslations("sidebar");
-  const hideableId = isHideableSidebarItemId(item.id) ? item.id : null;
-  if (hideableId !== null) {
-    return (
-      <Toggle
-        size="sm"
-        checked={!hiddenSet.has(hideableId)}
-        onChange={() => onToggleItem(hideableId)}
-      />
-    );
-  }
-
-  return (
-    <span
-      className="material-symbols-outlined text-[16px] text-text-muted/70"
-      title={tSidebar("cannotHide")}
-      aria-label={tSidebar("alwaysVisible")}
-    >
-      lock
-    </span>
-  );
-}
-
-function ItemRow({ item, hiddenSet, onToggleItem, getLabel }: ItemRowProps) {
-  const tSidebar = useTranslations("sidebar");
-  const hideableId = isHideableSidebarItemId(item.id) ? item.id : null;
-  const isProtected = PROTECTED_ITEM_IDS.has(item.id) || hideableId === null;
-  return (
-    <div className="flex items-center justify-between gap-4 px-4 py-3">
-      <div className="flex items-center gap-2 min-w-0">
-        <span className="material-symbols-outlined text-[16px] text-text-muted shrink-0">
-          {item.icon}
-        </span>
-        <p className="font-medium truncate">{getLabel(item.i18nKey, item.id)}</p>
-      </div>
-      {isProtected ? (
-        <span
-          className="material-symbols-outlined text-[16px] text-text-muted/70"
-          title={tSidebar("cannotHide")}
-          aria-label={tSidebar("alwaysVisible")}
-        >
-          lock
-        </span>
-      ) : (
-        <Toggle checked={!hiddenSet.has(hideableId)} onChange={() => onToggleItem(hideableId)} />
-      )}
-    </div>
-  );
-}
-
-// ─── Group row (items inside group, no sub-DnD) ───────────────────────────────
-
-interface GroupRowProps {
-  group: SidebarItemGroup;
-  hiddenSet: Set<HideableSidebarItemId>;
-  hiddenGroupLabelsSet: Set<HideableSidebarGroupId>;
-  onToggleItem: (id: HideableSidebarItemId) => void;
-  onToggleGroupLabel: (id: HideableSidebarGroupId) => void;
-  getLabel: (key: string, fallback: string) => string;
-}
-
-function GroupRow({
-  group,
-  hiddenSet,
-  hiddenGroupLabelsSet,
-  onToggleItem,
-  onToggleGroupLabel,
-  getLabel,
-}: GroupRowProps) {
-  const [open, setOpen] = useState(true);
-  const groupId = group.id as HideableSidebarGroupId;
-  const canToggleSeparator = HIDEABLE_SIDEBAR_GROUP_IDS.includes(groupId);
-  const separatorVisible = !hiddenGroupLabelsSet.has(groupId);
-  const separatorLabel = getLabel("groupSeparatorLabel", "Separator");
-
-  return (
-    <div className="w-full">
-      <div className="flex items-center gap-2 px-4 py-2.5 hover:bg-surface-2 transition-colors">
-        <button
-          onClick={() => setOpen((p) => !p)}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-        >
-          <span
-            className={cn(
-              "material-symbols-outlined text-[12px] text-text-muted/70 transition-transform",
-              open && "rotate-90"
-            )}
-          >
-            chevron_right
-          </span>
-          <span className="truncate text-[10px] font-semibold uppercase tracking-widest text-text-muted">
-            {getLabel(group.titleKey, group.titleFallback)}
-          </span>
-        </button>
-        <span className="text-xs text-text-muted">
-          {group.items.filter((i) => !isHideableSidebarItemId(i.id) || !hiddenSet.has(i.id)).length}
-          /{group.items.length}
-        </span>
-        {canToggleSeparator && (
-          <div className="flex items-center gap-2 border-l border-border/60 pl-3">
-            <span className="text-[10px] font-medium text-text-muted">{separatorLabel}</span>
-            <Toggle
-              size="sm"
-              checked={separatorVisible}
-              onChange={() => onToggleGroupLabel(groupId)}
-            />
-          </div>
-        )}
-      </div>
-      {open && (
-        <div className="divide-y divide-border/50 pl-2">
-          {group.items.map((item) => (
-            <div key={item.id} className="flex items-center justify-between gap-4 px-4 py-2.5">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-[14px] text-text-muted/70 shrink-0">
-                  {item.icon}
-                </span>
-                <p className="text-sm font-medium truncate">{getLabel(item.i18nKey, item.id)}</p>
-              </div>
-              <GroupItemVisibilityControl
-                item={item}
-                hiddenSet={hiddenSet}
-                onToggleItem={onToggleItem}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ─── Main component ───────────────────────────────────────────────────────────
+// The Menu page: the order and the visibility of the ten items of the menu. Nothing else is
+// configured here (no presets): the tabs of each item are part of its page.
+// Settings is protected: the Menu page is reached through it.
+const PROTECTED_ITEM_IDS = new Set<string>(["settings"]);
 
 export default function SidebarTab() {
-  const t = useTranslations("settings");
   const tSidebar = useTranslations("sidebar");
+  const te = useTranslations("easy");
+  const [loading, setLoading] = useState(true);
+  const [hidden, setHidden] = useState<HideableSidebarItemId[]>([]);
+  const [itemOrder, setItemOrder] = useState<SidebarItemOrder>({});
+  const isDispatchingRef = useRef(false);
 
-  const getLabel = useCallback(
+  const label = useCallback(
     (key: string, fallback: string) =>
       typeof tSidebar.has === "function" && tSidebar.has(key) ? tSidebar(key) : fallback,
     [tSidebar]
   );
-  const getSettingsLabel = useCallback(
-    (key: string, fallback: string) =>
-      typeof t.has === "function" && t.has(key) ? t(key) : fallback,
-    [t]
-  );
-
-  const [loading, setLoading] = useState(true);
-  const [hiddenSidebarItems, setHiddenSidebarItems] = useState<HideableSidebarItemId[]>([]);
-  const [hiddenSidebarGroupLabels, setHiddenSidebarGroupLabels] = useState<
-    HideableSidebarGroupId[]
-  >([]);
-  const [sectionOrder, setSectionOrder] = useState<SidebarSectionId[]>([]);
-  const [itemOrder, setItemOrder] = useState<SidebarItemOrder>({});
-  const [activePreset, setActivePreset] = useState<SidebarPresetId | null>(null);
-  const [confirmPreset, setConfirmPreset] = useState<SidebarPresetId | null>(null);
-  const [showDebug, setShowDebug] = useState(false);
 
   useEffect(() => {
     fetch("/api/settings")
       .then((r) => r.json())
       .then((data) => {
-        setHiddenSidebarItems(
-          normalizeHiddenSidebarItems(data?.[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY])
-        );
-        setHiddenSidebarGroupLabels(
-          normalizeHiddenSidebarGroupLabels(data?.[HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY])
-        );
-        setSectionOrder(
-          Array.isArray(data?.[SIDEBAR_SECTION_ORDER_KEY]) ? data[SIDEBAR_SECTION_ORDER_KEY] : []
-        );
+        setHidden(normalizeHiddenSidebarItems(data?.[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]));
         setItemOrder(
           data?.[SIDEBAR_ITEM_ORDER_KEY] && typeof data[SIDEBAR_ITEM_ORDER_KEY] === "object"
             ? data[SIDEBAR_ITEM_ORDER_KEY]
             : {}
         );
-        setActivePreset(data?.[SIDEBAR_PRESET_KEY] ?? null);
-        setShowDebug(data?.debugMode === true);
-        setLoading(false);
       })
-      .catch(() => setLoading(false));
+      .catch(() => {})
+      .finally(() => setLoading(false));
   }, []);
 
-  // Stay in sync when the sidebar footer toggle ("Show all menus" / "Simple menu") changes the
-  // menu while this tab is open. Events this tab dispatches itself are skipped (dispatch is sync).
-  const isDispatchingRef = useRef(false);
+  // Stay in step when the menu is changed from elsewhere while this page is open.
   useEffect(() => {
-    const handleSettingsUpdated = (event: Event) => {
+    const onUpdated = (event: Event) => {
       if (isDispatchingRef.current) return;
       const detail = (event as CustomEvent<Record<string, unknown>>).detail || {};
       if (HIDDEN_SIDEBAR_ITEMS_SETTING_KEY in detail) {
-        setHiddenSidebarItems(
-          normalizeHiddenSidebarItems(detail[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY])
-        );
-      }
-      if (SIDEBAR_PRESET_KEY in detail) {
-        setActivePreset((detail[SIDEBAR_PRESET_KEY] as SidebarPresetId | null) ?? null);
+        setHidden(normalizeHiddenSidebarItems(detail[HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]));
       }
     };
-    window.addEventListener(SIDEBAR_SETTINGS_UPDATED_EVENT, handleSettingsUpdated);
-    return () => window.removeEventListener(SIDEBAR_SETTINGS_UPDATED_EVENT, handleSettingsUpdated);
+    window.addEventListener(SIDEBAR_SETTINGS_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(SIDEBAR_SETTINGS_UPDATED_EVENT, onUpdated);
   }, []);
 
   const patch = async (updates: Record<string, unknown>) => {
@@ -443,301 +70,129 @@ export default function SidebarTab() {
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(updates),
+        // A saved choice is marked, so the minimal list of older versions is told apart from it.
+        body: JSON.stringify({ ...updates, [SIDEBAR_CHOICE_MADE_KEY]: true }),
       });
       if (res.ok) {
         isDispatchingRef.current = true;
         try {
-          window.dispatchEvent(
-            new CustomEvent(SIDEBAR_SETTINGS_UPDATED_EVENT, { detail: updates })
-          );
+          window.dispatchEvent(new CustomEvent(SIDEBAR_SETTINGS_UPDATED_EVENT, { detail: updates }));
         } finally {
           isDispatchingRef.current = false;
         }
       } else {
-        console.error("Failed to update sidebar settings:", res.statusText);
+        console.error("Failed to update the menu:", res.statusText);
       }
     } catch (err) {
-      console.error("Error updating sidebar settings:", err);
+      console.error("Error updating the menu:", err);
     }
   };
 
-  const toggleItem = (id: HideableSidebarItemId) => {
-    // Protected items can never be hidden
+  const toggle = (id: HideableSidebarItemId) => {
     if (PROTECTED_ITEM_IDS.has(id)) return;
-    const next = hiddenSidebarItems.includes(id)
-      ? hiddenSidebarItems.filter((x) => x !== id)
-      : [...hiddenSidebarItems, id];
-    setHiddenSidebarItems(next);
-    // Any manual change → custom mode
-    setActivePreset(null);
-    patch({ [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: next, [SIDEBAR_PRESET_KEY]: null });
+    const next = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id];
+    setHidden(next);
+    patch({ [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: next });
   };
 
-  const hiddenSet = new Set(hiddenSidebarItems);
-  const hiddenGroupLabelsSet = new Set(hiddenSidebarGroupLabels);
-
-  const toggleGroupLabel = (id: HideableSidebarGroupId) => {
-    const next = hiddenSidebarGroupLabels.includes(id)
-      ? hiddenSidebarGroupLabels.filter((x) => x !== id)
-      : [...hiddenSidebarGroupLabels, id];
-    setHiddenSidebarGroupLabels(next);
-    setActivePreset(null);
-    patch({ [HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY]: next, [SIDEBAR_PRESET_KEY]: null });
-  };
-
-  const visibleSections = SIDEBAR_SECTIONS.filter((s) => s.visibility !== "debug" || showDebug);
-
-  const orderedSections = applySectionOrder(visibleSections, sectionOrder).map((s) => ({
-    ...s,
-    title: getLabel(s.titleKey, s.titleFallback),
-  }));
-
-  const sectionIds = orderedSections.map((s) => s.id);
-
-  const sensors = useSensors(useSensor(PointerSensor));
-
-  const handleSectionDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIdx = sectionIds.indexOf(active.id as SidebarSectionId);
-    const newIdx = sectionIds.indexOf(over.id as SidebarSectionId);
-    if (oldIdx === -1 || newIdx === -1) return;
-    const newOrder = arrayMove(sectionIds, oldIdx, newIdx) as SidebarSectionId[];
-    setSectionOrder(newOrder);
-    setActivePreset(null);
-    patch({ [SIDEBAR_SECTION_ORDER_KEY]: newOrder, [SIDEBAR_PRESET_KEY]: null });
-  };
-
-  const handleItemReorder = (sectionId: SidebarSectionId, newOrder: string[]) => {
-    const next = { ...itemOrder, [sectionId]: newOrder };
+  const move = (sectionId: SidebarSectionId, ids: string[], from: number, to: number) => {
+    if (to < 0 || to >= ids.length) return;
+    const order = [...ids];
+    [order[from], order[to]] = [order[to], order[from]];
+    const next = { ...itemOrder, [sectionId]: order };
     setItemOrder(next);
-    setActivePreset(null);
-    patch({ [SIDEBAR_ITEM_ORDER_KEY]: next, [SIDEBAR_PRESET_KEY]: null });
+    patch({ [SIDEBAR_ITEM_ORDER_KEY]: next });
   };
 
-  const applyPreset = (presetId: SidebarPresetId) => {
-    const preset = SIDEBAR_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    // Ensure protected items are never hidden, even if a preset includes them
-    const safeHidden = preset.hiddenItems.filter((id) => !PROTECTED_ITEM_IDS.has(id));
-    setHiddenSidebarItems(safeHidden);
-    setHiddenSidebarGroupLabels([]);
-    setSectionOrder([]);
+  const reset = () => {
+    setHidden([]);
     setItemOrder({});
-    setActivePreset(presetId);
-    setConfirmPreset(null);
-    patch({
-      [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: safeHidden,
-      [HIDDEN_SIDEBAR_GROUP_LABELS_SETTING_KEY]: [],
-      [SIDEBAR_SECTION_ORDER_KEY]: [],
-      [SIDEBAR_ITEM_ORDER_KEY]: {},
-      [SIDEBAR_PRESET_KEY]: presetId,
-    });
+    patch({ [HIDDEN_SIDEBAR_ITEMS_SETTING_KEY]: [], [SIDEBAR_ITEM_ORDER_KEY]: {} });
   };
 
-  const resetToDefault = () => applyPreset(DEFAULT_SIDEBAR_PRESET_ID);
+  if (loading) return <div className="py-8 text-center text-sm text-text-muted">…</div>;
 
-  const presetLabels: Record<SidebarPresetId, string> = {
-    all: getSettingsLabel("presetAll", "All"),
-    minimal: getSettingsLabel("presetMinimal", "Minimal"),
-    developer: getSettingsLabel("presetDeveloper", "Developer"),
-    admin: getSettingsLabel("presetAdmin", "Admin"),
-  };
-
-  const presetDescriptions: Record<SidebarPresetId, string> = {
-    all: getSettingsLabel("presetAllDesc", "Show everything"),
-    minimal: getSettingsLabel("presetMinimalDesc", "Core pages only"),
-    developer: getSettingsLabel("presetDeveloperDesc", "Dev & proxy tools"),
-    admin: getSettingsLabel("presetAdminDesc", "Monitoring & audit"),
-  };
+  const hiddenSet = new Set<string>(hidden);
+  const button =
+    "inline-flex size-11 items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-text-main disabled:opacity-30 sm:size-9";
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            view_sidebar
-          </span>
-        </div>
-        <div>
-          <h3 className="text-sm font-semibold text-text-main">
-            {getSettingsLabel("settingsSidebarTitle", "Sidebar Customization")}
-          </h3>
-          <p className="text-sm text-text-muted">
-            {getSettingsLabel(
-              "settingsSidebarDesc",
-              "Control which items appear in the sidebar and their order"
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-4">
+      <p className="text-sm text-text-muted">{te("menuIntro")}</p>
+      {SIDEBAR_SECTIONS.map((section) => {
+        const items = applyItemOrder(section.children, itemOrder[section.id] ?? []).flatMap((child) =>
+          getSectionItems({ children: [child] })
+        ) as SidebarItemDefinition[];
+        const ids = items.map((item) => item.id as string);
+        return (
+          <section key={section.id} className="flex flex-col gap-2">
+            {section.showTitle !== false && (
+              <h2 className="px-1 text-[11px] font-medium uppercase tracking-wider text-text-muted">
+                {label(section.titleKey, section.titleFallback)}
+              </h2>
             )}
-          </p>
-        </div>
-      </div>
-
-      <div className="flex flex-col gap-6">
-        {/* Presets */}
-        <div>
-          <div className="mb-3">
-            <p className="font-medium">{getSettingsLabel("sidebarPresets", "Presets")}</p>
-            <p className="text-sm text-text-muted">
-              {getSettingsLabel(
-                "sidebarPresetsDesc",
-                "Start from a role-based layout. Any change after applying a preset switches to Custom."
-              )}
-            </p>
-          </div>
-
-          {/* Active preset badge */}
-          <div className="mb-3 flex items-center gap-2 text-sm">
-            <span className="text-text-muted">
-              {getSettingsLabel("activePresetLabel", "Active:")}
-            </span>
-            <span
-              className={cn(
-                "px-2 py-0.5 rounded-full text-xs font-medium",
-                activePreset
-                  ? "bg-primary/10 text-primary-text"
-                  : "bg-surface border border-border text-text-muted"
-              )}
-            >
-              {activePreset
-                ? presetLabels[activePreset]
-                : getSettingsLabel("presetCustom", "Custom")}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {SIDEBAR_PRESETS.map((preset) => {
-              const isActive = activePreset === preset.id;
-              return (
-                <button
-                  key={preset.id}
-                  disabled={loading}
-                  onClick={() => {
-                    if (activePreset === preset.id) return;
-                    if (
-                      activePreset !== null ||
-                      hiddenSidebarItems.length > 0 ||
-                      hiddenSidebarGroupLabels.length > 0 ||
-                      sectionOrder.length > 0
-                    ) {
-                      setConfirmPreset(preset.id);
-                    } else {
-                      applyPreset(preset.id);
-                    }
-                  }}
-                  className={cn(
-                    "flex flex-col items-center gap-1.5 p-3 rounded-lg border transition-colors disabled:opacity-60",
-                    isActive
-                      ? "border-primary bg-primary/10 text-primary-text"
-                      : "border-border hover:border-primary/40 bg-surface/40 text-text-main"
-                  )}
-                >
-                  <span
-                    className="material-symbols-outlined text-[22px]"
-                    style={isActive ? { fontVariationSettings: "'FILL' 1" } : {}}
-                    aria-hidden="true"
-                  >
-                    {preset.icon}
-                  </span>
-                  <span className="text-sm font-semibold">{presetLabels[preset.id]}</span>
-                  <span
-                    className={cn(
-                      "text-[10px] text-center",
-                      isActive ? "text-primary-text" : "text-text-muted"
+            <ul className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+              {items.map((item, index) => {
+                const id = item.id as HideableSidebarItemId;
+                const locked = PROTECTED_ITEM_IDS.has(id);
+                const name = label(item.i18nKey, item.id);
+                return (
+                  <li key={id} className="flex min-h-14 items-center gap-2 ps-4 pe-2">
+                    <span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
+                      {item.icon}
+                    </span>
+                    <span className="min-w-0 flex-1 truncate text-sm font-medium text-text-main">{name}</span>
+                    {ids.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          className={button}
+                          disabled={index === 0}
+                          onClick={() => move(section.id, ids, index, index - 1)}
+                          aria-label={`${te("moveUp")}: ${name}`}
+                        >
+                          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                            arrow_upward
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className={button}
+                          disabled={index === ids.length - 1}
+                          onClick={() => move(section.id, ids, index, index + 1)}
+                          aria-label={`${te("moveDown")}: ${name}`}
+                        >
+                          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                            arrow_downward
+                          </span>
+                        </button>
+                      </>
                     )}
-                  >
-                    {presetDescriptions[preset.id]}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Confirm preset dialog */}
-          {confirmPreset && (
-            <div className="mt-3 p-3 rounded-lg border border-warning/30 bg-warning/5 flex items-center gap-3">
-              <span className="material-symbols-outlined text-warning text-[18px] shrink-0">
-                warning
-              </span>
-              <p className="text-sm flex-1">
-                {getSettingsLabel(
-                  "presetConfirmWarning",
-                  `Applying "${presetLabels[confirmPreset]}" will replace your current visibility and order settings.`
-                )}
-              </p>
-              <div className="flex gap-2 shrink-0">
-                <button
-                  onClick={() => setConfirmPreset(null)}
-                  className="px-3 py-1.5 text-sm rounded-md border border-border hover:bg-surface/80 transition-colors"
-                >
-                  {getSettingsLabel("cancelLabel", "Cancel")}
-                </button>
-                <button
-                  onClick={() => applyPreset(confirmPreset)}
-                  className="px-3 py-1.5 text-sm rounded-md bg-primary text-on-primary hover:bg-primary/90 transition-colors"
-                >
-                  {getSettingsLabel("applyLabel", "Apply")}
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Visibility & order */}
-        <div>
-          <div className="mb-3 flex items-start justify-between gap-4">
-            <div>
-              <p className="font-medium">
-                {getSettingsLabel("sidebarOrder", "Visibility & Order")}
-              </p>
-              <p className="text-sm text-text-muted">
-                {getSettingsLabel(
-                  "sidebarOrderDesc",
-                  "Toggle items on/off and drag to reorder sections and their entries."
-                )}
-              </p>
-            </div>
-            <button
-              onClick={resetToDefault}
-              disabled={loading}
-              className="shrink-0 text-sm text-text-muted hover:text-text-main border border-border rounded-md px-3 py-1.5 hover:bg-surface/80 transition-colors disabled:opacity-50"
-            >
-              {getSettingsLabel("resetDefault", "Reset to default")}
-            </button>
-          </div>
-
-          <div className="flex flex-col gap-3">
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleSectionDragEnd}
-            >
-              <SortableContext items={sectionIds} strategy={verticalListSortingStrategy}>
-                {orderedSections.map((section) => (
-                  <SortableSection
-                    key={section.id}
-                    section={section}
-                    hiddenSet={hiddenSet}
-                    hiddenGroupLabelsSet={hiddenGroupLabelsSet}
-                    itemOrder={itemOrder[section.id as SidebarSectionId] ?? []}
-                    onToggleItem={toggleItem}
-                    onToggleGroupLabel={toggleGroupLabel}
-                    onItemReorder={handleItemReorder}
-                    getLabel={getLabel}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
-          </div>
-
-          <p className="mt-3 text-xs text-text-muted">
-            {getSettingsLabel(
-              "sidebarVisibilityHint",
-              "A sidebar section hides automatically when all of its entries are hidden"
-            )}
-          </p>
-        </div>
-      </div>
-    </Card>
+                    {locked ? (
+                      <span
+                        className="material-symbols-outlined px-2 text-[18px] text-text-muted/70"
+                        title={tSidebar("cannotHide")}
+                        aria-label={tSidebar("alwaysVisible")}
+                      >
+                        lock
+                      </span>
+                    ) : (
+                      <Toggle checked={!hiddenSet.has(id)} onChange={() => toggle(id)} />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
+      <button
+        type="button"
+        onClick={reset}
+        className="btn-lift inline-flex min-h-[var(--tap)] cursor-pointer items-center justify-center self-start rounded-control border border-border-strong bg-surface px-3.5 text-[13px] font-semibold text-text-main hover:bg-surface-2"
+      >
+        {te("menuReset")}
+      </button>
+    </div>
   );
 }

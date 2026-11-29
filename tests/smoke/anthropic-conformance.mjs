@@ -115,7 +115,8 @@ const jobs = {
       /^msg_/.test(ms.id || "") &&
         typeof ms.model === "string" &&
         typeof ms.usage?.input_tokens === "number" &&
-        typeof ms.usage?.cache_read_input_tokens === "number",
+        // not known yet at the start of a stream: null, never a claimed 0
+        ms.usage?.cache_read_input_tokens === null,
       JSON.stringify({ id: ms.id, model: ms.model, usage: ms.usage })
     );
     const md = ev.find((e) => e.ev === "message_delta")?.json || {};
@@ -406,9 +407,9 @@ const jobs = {
       `${r.status} ${textOf(r.json)}`
     );
     check(
-      "usage reports cache fields as numbers",
-      typeof r.json?.usage?.cache_read_input_tokens === "number" &&
-        typeof r.json?.usage?.cache_creation_input_tokens === "number",
+      "usage carries both cache fields: null when the upstream reported none (the fake one does not)",
+      r.json?.usage?.cache_read_input_tokens === null &&
+        r.json?.usage?.cache_creation_input_tokens === null,
       JSON.stringify(r.json?.usage)
     );
   },

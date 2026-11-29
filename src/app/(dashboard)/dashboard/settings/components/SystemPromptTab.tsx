@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Card, Toggle } from "@/shared/components";
+import { Rows, GroupHead, SwitchRow, FieldBlock } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 export default function SystemPromptTab() {
@@ -59,84 +59,47 @@ export default function SystemPromptTab() {
   };
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            edit_note
-          </span>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-text-main">{t("globalSystemPrompt")}</h3>
-        </div>
-        <div className="flex items-center gap-3">
-          {status === "saved" && (
-            <span className="text-xs font-medium text-success flex items-center gap-1">
-              <span className="material-symbols-outlined text-[14px]">check_circle</span>{" "}
-              {t("saved")}
-            </span>
-          )}
-          <Toggle
-            checked={config.enabled}
-            onChange={() => save({ enabled: !config.enabled })}
+    <section>
+      <GroupHead title={t("globalSystemPrompt")} />
+      <Rows>
+        <SwitchRow
+          title={t("globalSystemPrompt")}
+          sub={status === "saved" ? t("saved") : undefined}
+          checked={config.enabled}
+          onChange={() => save({ enabled: !config.enabled })}
+          disabled={loading}
+        />
+        {config.enabled && (
+          <>
+        <FieldBlock title={t("beforePromptLabel")} sub={t("beforePromptDesc")}>
+          <textarea
+            value={config.prefixPrompt}
+            onChange={(e) => handleFieldChange("prefixPrompt", e.target.value)}
+            placeholder={t("beforePromptPlaceholder")}
+            rows={6}
+            className="min-h-[140px] w-full resize-y rounded-control border border-border bg-surface px-3 py-2 text-sm placeholder:text-text-muted"
             disabled={loading}
           />
-        </div>
-      </div>
-
-      {config.enabled && (
-        <div className="flex flex-col gap-5">
-          {/* Before Prompt — injected BEFORE agent/provider instructions */}
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-text-secondary flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">vertical_align_top</span>
-              {t("beforePromptLabel")}
-            </label>
-            <p className="text-xs text-text-muted">{t("beforePromptDesc")}</p>
-            <div className="relative">
-              <textarea
-                value={config.prefixPrompt}
-                onChange={(e) => handleFieldChange("prefixPrompt", e.target.value)}
-                placeholder={t("beforePromptPlaceholder")}
-                rows={9}
-                className="w-full px-4 py-3 rounded-lg border border-border/50 bg-surface/30 text-sm
-                           placeholder:text-text-muted resize-y min-h-[220px]
-                           focus:outline-none focus:ring-1 focus:ring-warning/30 focus:border-warning/50
-                           transition-colors"
-                disabled={loading}
-              />
-              <div className="absolute bottom-2 right-3 text-xs text-text-muted tabular-nums">
-                {t("chars", { count: config.prefixPrompt.length })}
-              </div>
-            </div>
-          </div>
-
-          {/* After Prompt — injected AFTER agent/provider instructions */}
-          <div className="flex flex-col gap-2">
-            <label className="text-sm font-medium text-text-secondary flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">vertical_align_bottom</span>
-              {t("afterPromptLabel")}
-            </label>
-            <p className="text-xs text-text-muted">{t("afterPromptDesc")}</p>
-            <div className="relative">
-              <textarea
-                value={config.suffixPrompt}
-                onChange={(e) => handleFieldChange("suffixPrompt", e.target.value)}
-                placeholder={t("afterPromptPlaceholder")}
-                rows={9}
-                className="w-full px-4 py-3 rounded-lg border border-border/50 bg-surface/30 text-sm
-                           placeholder:text-text-muted resize-y min-h-[220px]
-                           focus:outline-none focus:ring-1 focus:ring-warning/30 focus:border-warning/50
-                           transition-colors"
-                disabled={loading}
-              />
-              <div className="absolute bottom-2 right-3 text-xs text-text-muted tabular-nums">
-                {t("chars", { count: config.suffixPrompt.length })}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-    </Card>
+          <p className="mt-1 text-end text-xs tabular-nums text-text-muted">
+            {t("chars", { count: config.prefixPrompt.length })}
+          </p>
+        </FieldBlock>
+        <FieldBlock title={t("afterPromptLabel")} sub={t("afterPromptDesc")}>
+          <textarea
+            value={config.suffixPrompt}
+            onChange={(e) => handleFieldChange("suffixPrompt", e.target.value)}
+            placeholder={t("afterPromptPlaceholder")}
+            rows={6}
+            className="min-h-[140px] w-full resize-y rounded-control border border-border bg-surface px-3 py-2 text-sm placeholder:text-text-muted"
+            disabled={loading}
+          />
+          <p className="mt-1 text-end text-xs tabular-nums text-text-muted">
+            {t("chars", { count: config.suffixPrompt.length })}
+          </p>
+        </FieldBlock>
+          </>
+        )}
+      </Rows>
+    </section>
   );
 }

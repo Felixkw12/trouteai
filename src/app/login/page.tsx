@@ -5,24 +5,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components";
 import BrandCredit from "@/shared/components/BrandCredit";
-import { APP_CONFIG } from "@/shared/constants/appConfig";
-
-function BrandMark({ size = 40 }: { size?: number }) {
-  return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary"
-      style={{ width: size, height: size }}
-    >
-      <span
-        className="material-symbols-outlined"
-        style={{ fontSize: Math.round(size * 0.6) }}
-        aria-hidden="true"
-      >
-        alt_route
-      </span>
-    </div>
-  );
-}
+import AuthLayout from "@/shared/components/layouts/AuthLayout";
 
 export default function LoginPage() {
   const t = useTranslations("auth");
@@ -110,25 +93,17 @@ export default function LoginPage() {
   ) : null;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-bg px-4 py-10">
-      <main className="w-full max-w-[360px]">
-        {/* Brand mark */}
-        <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <BrandMark size={36} />
-          <span className="text-base font-semibold tracking-tight text-text-main">
-            {APP_CONFIG.name}
-          </span>
-        </div>
-
+    <AuthLayout>
+      <div>
         {nodeWarning}
 
         {hasPassword === null ? (
-          <div className="flex items-center justify-center gap-2.5 rounded-card border border-border bg-surface p-5 text-sm text-text-muted">
+          <div className="flex items-center justify-center gap-2.5 py-4 text-sm text-text-muted">
             <span className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
             {t("loading")}
           </div>
         ) : hasPassword === false ? (
-          <div className="rounded-card border border-border bg-surface p-5">
+          <div>
             <div className="mb-3 flex size-9 items-center justify-center rounded-md bg-warning/10 text-warning">
               <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
                 shield_person
@@ -143,8 +118,8 @@ export default function LoginPage() {
             </code>
           </div>
         ) : (
-          <div className="rounded-card border border-border bg-surface p-5">
-            <h1 className="text-xl font-semibold tracking-tight text-text-main">
+          <div>
+            <h1 className="text-xl font-bold tracking-tight text-text-main">
               {t("welcomeBack")}
             </h1>
 
@@ -163,13 +138,13 @@ export default function LoginPage() {
                     onChange={(e) => setPassword(e.target.value)}
                     required
                     autoFocus
-                    className="h-9 w-full rounded-control border border-border bg-surface px-3 pe-10 text-sm text-text-main outline-none transition-colors placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    className="min-h-[var(--tap)] w-full rounded-control border border-border-strong bg-surface px-3 pe-12 text-[16px] text-text-main outline-none transition-colors placeholder:text-text-muted focus:border-primary focus:shadow-[var(--focus-ring)] sm:text-sm"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
                     aria-label={showPassword ? t("hidePassword") : t("showPassword")}
-                    className="absolute inset-y-0 end-0 flex w-9 items-center justify-center rounded-e-control text-text-muted transition-colors hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    className="absolute inset-y-0 end-0 flex w-11 items-center justify-center rounded-e-control text-text-muted transition-colors hover:text-text-main focus-visible:outline-none"
                   >
                     <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                       {showPassword ? "visibility_off" : "visibility"}
@@ -186,7 +161,7 @@ export default function LoginPage() {
                 )}
               </div>
 
-              <Button type="submit" variant="primary" className="h-9 w-full" loading={loading}>
+              <Button type="submit" variant="primary" className="w-full" size="lg" loading={loading}>
                 {t("continue")}
               </Button>
             </form>
@@ -195,7 +170,7 @@ export default function LoginPage() {
               <Button
                 type="button"
                 variant="secondary"
-                className="mt-2 h-9 w-full"
+                className="mt-2 w-full" size="lg"
                 onClick={() => (window.location.href = "/api/auth/oidc/login")}
               >
                 {t("continueWithOidc") || "Continue with OIDC"}
@@ -205,7 +180,7 @@ export default function LoginPage() {
             <div className="mt-5 border-t border-border pt-4 text-center">
               <a
                 href="/forgot-password"
-                className="rounded-sm text-xs text-text-muted transition-colors hover:text-text-main focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="inline-flex min-h-11 items-center rounded-sm px-2 text-xs text-text-muted transition-colors hover:text-text-main focus-visible:outline-none"
               >
                 {t("forgotPassword")}
               </a>
@@ -214,7 +189,7 @@ export default function LoginPage() {
         )}
 
         <BrandCredit className="mt-6 text-center" />
-      </main>
-    </div>
+      </div>
+    </AuthLayout>
   );
 }

@@ -39,25 +39,25 @@ export default function EmptyState({
   return (
     <div className="flex min-h-[200px] flex-col items-center justify-center px-6 py-12 text-center">
       <div
-        className="mb-4 flex size-10 items-center justify-center rounded-card border border-border bg-surface-2 text-text-muted text-[20px]"
+        className="mb-3 flex size-11 items-center justify-center rounded-full bg-primary-soft text-primary-text text-[26px]"
         role="img"
         aria-hidden="true"
       >
         {usesMaterialSymbol ? (
-          <span className="material-symbols-outlined text-[20px]">{icon}</span>
+          <span className="material-symbols-outlined text-[26px]">{icon}</span>
         ) : (
           icon
         )}
       </div>
-      <h3 className="m-0 text-sm font-semibold text-text-main">{resolvedTitle}</h3>
+      <h3 className="m-0 text-[15px] font-[650] text-text-main">{resolvedTitle}</h3>
       {description && (
-        <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-text-muted">{description}</p>
+        <p className="mt-1.5 max-w-sm text-[13px] leading-relaxed text-text-muted">{description}</p>
       )}
       {actionLabel && onAction && (
         <button
           type="button"
           onClick={onAction}
-          className="mt-5 inline-flex h-8 items-center justify-center rounded-control bg-primary px-3 text-sm font-medium text-on-primary transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="btn-lift btn-lift-primary mt-5 inline-flex min-h-[var(--tap)] items-center justify-center rounded-control bg-primary px-4 text-[13px] font-semibold text-on-primary hover:bg-primary-hover focus-visible:outline-none"
         >
           {actionLabel}
         </button>

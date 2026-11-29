@@ -21,22 +21,12 @@ export default function NotFound() {
       <p className="text-[15px] text-text-muted max-w-[400px] leading-relaxed mb-8">
         The page you&apos;re looking for doesn&apos;t exist or has been moved.
       </p>
-      <div className="flex flex-col sm:flex-row items-center gap-3">
-        <Link
-          href="/dashboard"
-          className="px-8 py-3 rounded-xl text-white text-sm font-medium no-underline transition-all duration-200 motion-reduce:transition-none bg-primary hover:bg-primary-hover focus:outline-2 focus:outline-offset-2 focus:outline-primary"
-          aria-label="Return to dashboard"
-        >
-          Go to Dashboard
-        </Link>
-        <Link
-          href="/dashboard/health"
-          className="px-8 py-3 rounded-xl text-sm font-medium no-underline border border-border hover:bg-bg-alt transition-colors duration-200 motion-reduce:transition-none focus:outline-2 focus:outline-offset-2 focus:outline-primary"
-          aria-label="Open system status page"
-        >
-          System Status
-        </Link>
-      </div>
+      <Link
+        href="/home"
+        className="btn-lift btn-lift-primary inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-6 text-[13px] font-semibold text-on-primary no-underline hover:bg-primary-hover"
+      >
+        Go to Home
+      </Link>
     </div>
   );
 }

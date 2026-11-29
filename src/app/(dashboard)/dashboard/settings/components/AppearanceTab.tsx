@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Button, Card, Toggle } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, Fold, SwitchRow, FieldBlock } from "@/shared/components/easy";
 import { useTheme } from "@/shared/hooks/useTheme";
 import useThemeStore, { COLOR_THEMES } from "@/store/themeStore";
 import { cn } from "@/shared/utils/cn";
@@ -25,12 +26,12 @@ export default function AppearanceTab() {
     target: "logo" | "favicon";
     message: string;
   } | null>(null);
-  const [customThemeColor, setCustomThemeColor] = useState(customColor || "#2563eb");
+  const [customThemeColor, setCustomThemeColor] = useState(customColor || "#4f46e5");
   const isValidHex = /^#([0-9a-fA-F]{6})$/.test(
     customThemeColor.startsWith("#") ? customThemeColor : `#${customThemeColor}`
   );
   const pinProviderQuotaToHome = settings.pinProviderQuotaToHome === true;
-  const showProviderTopologyOnHome = settings.showProviderTopologyOnHome === true;
+  const showProviderTopologyOnHome = settings.showProviderTopologyOnHome !== false;
   const autoRefreshProviderQuota = settings.autoRefreshProviderQuota === true;
   const autoRefreshProviderQuotaInterval = Number.isFinite(
     settings.autoRefreshProviderQuotaInterval
@@ -90,7 +91,6 @@ export default function AppearanceTab() {
   const presetThemes = [
     { id: "trouteai", color: COLOR_THEMES.trouteai, label: "TRouteAI" },
     { id: "coral", color: COLOR_THEMES.coral, label: t("themeCoral") },
-    { id: "indigo", color: COLOR_THEMES.indigo, label: t("themeIndigo") },
     { id: "red", color: COLOR_THEMES.red, label: t("themeRed") },
     { id: "green", color: COLOR_THEMES.green, label: t("themeGreen") },
     { id: "violet", color: COLOR_THEMES.violet, label: t("themeViolet") },
@@ -129,21 +129,14 @@ export default function AppearanceTab() {
     : 180;
 
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            palette
-          </span>
-        </div>
-        <h3 className="text-sm font-semibold text-text-main">{t("appearance")}</h3>
-      </div>
-      <div className="flex flex-col gap-4">
-        <div>
+    <div>
+      <GroupHead title={t("appearanceColours")} />
+      <Rows>
+        <FieldBlock title={t("appearanceMode")}>
           <div
             role="tablist"
             aria-label={t("themeSelectionAria")}
-            className="inline-flex p-1 rounded-lg bg-surface-2"
+            className="flex w-full p-1 rounded-lg bg-surface-2"
           >
             {["light", "dark", "system"].map((option) => (
               <button
@@ -152,93 +145,145 @@ export default function AppearanceTab() {
                 aria-selected={theme === option}
                 onClick={() => setTheme(option)}
                 className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-md font-medium transition-all",
+                  "flex min-h-11 flex-1 items-center justify-center gap-1.5 px-2 rounded-md text-sm font-medium transition-all",
                   theme === option
                     ? "bg-surface text-text-main shadow-sm"
                     : "text-text-muted hover:text-text-main"
                 )}
               >
-                <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+                <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                   {option === "light" ? "light_mode" : option === "dark" ? "dark_mode" : "contrast"}
                 </span>
                 <span>{themeOptionLabels[option] || option}</span>
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="pt-4 border-t border-border">
-          <div className="mb-3">
-            <p className="font-medium">
-              {getSettingsLabel("homePinProviderQuotaToHome", "Pin Information to Home Page")}
-            </p>
-            <p className="text-sm text-text-muted">{t("homePinnedSectionsDesc")}</p>
+        </FieldBlock>
+        <FieldBlock title={t("themeAccent")} sub={t("themeAccentDesc")}>
+          <div className="grid grid-cols-2 gap-2 mb-3">
+            {presetThemes.map((item) => {
+              const active = colorTheme === item.id;
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => setColorTheme(item.id)}
+                  className={cn(
+                    "flex min-h-11 items-center gap-2 px-3 rounded-lg border transition-colors",
+                    active
+                      ? "border-primary bg-primary/10 text-primary-text"
+                      : "border-border hover:bg-surface/50 text-text-main"
+                  )}
+                >
+                  <span
+                    className="size-4 shrink-0 rounded-full border border-border"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="truncate text-sm font-medium">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
 
-          <div className="rounded-lg border border-border bg-surface/40 overflow-hidden">
-            <div className="divide-y divide-border/70">
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <div>
-                  <p className="font-medium">
-                    {getSettingsLabel("homeProviderQuotaLimits", "Provider Quota Limits")}
-                  </p>
-                  <p className="text-sm text-text-muted">
-                    {getSettingsLabel(
-                      "homeProviderQuotaLimitsDesc",
-                      "Pin the Provider Quota status container (with Refresh All button) to the top of the Home page."
-                    )}
-                  </p>
-                </div>
-                <Toggle
-                  checked={pinProviderQuotaToHome}
-                  onChange={async (checked) => {
-                    await updateSetting(PIN_PROVIDER_QUOTA_TO_HOME_KEY, checked);
-                  }}
-                  disabled={loading}
-                />
-              </div>
-
-              <div className="flex items-start justify-between gap-4 px-4 py-3">
-                <div>
-                  <p className="font-medium">
-                    {getSettingsLabel("homeProviderTopology", "Provider Topology")}
-                  </p>
-                  <p className="text-sm text-text-muted">
-                    {getSettingsLabel(
-                      "homeProviderTopologyDesc",
-                      "Show the Provider Topology on the Home page."
-                    )}
-                  </p>
-                </div>
-                <Toggle
-                  checked={showProviderTopologyOnHome}
-                  onChange={async (checked) => {
-                    await updateSetting("showProviderTopologyOnHome", checked);
-                  }}
-                  disabled={loading}
-                />
-              </div>
-            </div>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              value={customThemeColor}
+              onChange={(e) => setCustomThemeColor(e.target.value)}
+              className="h-11 w-12 shrink-0 rounded border border-border bg-surface cursor-pointer"
+              aria-label={t("themeCustom")}
+            />
+            <input
+              type="text"
+              value={customThemeColor}
+              onChange={(e) => setCustomThemeColor(e.target.value)}
+              placeholder="#4f46e5"
+              maxLength={7}
+              className={`flex-1 min-w-0 h-11 px-3 rounded-lg bg-surface border text-sm text-text-main focus:outline-none ${isValidHex ? "border-border focus:border-primary" : "border-error focus:border-error"}`}
+            />
+            <Button onClick={() => setCustomColorTheme(customThemeColor)} disabled={!isValidHex}>
+              {t("themeCreate")}
+            </Button>
           </div>
-        </div>
+        </FieldBlock>
+      </Rows>
 
-        <div className="pt-4 border-t border-border">
-          <div className="mb-3">
-            <p className="font-medium">
-              {getSettingsLabel("comboConfigMode", "Combo configuration mode")}
-            </p>
-            <p className="text-sm text-text-muted">
-              {getSettingsLabel(
-                "comboConfigModeDesc",
-                "Choose how the combo create and edit dialog is organized."
-              )}
-            </p>
+      <GroupHead title={t("appearanceHome")} />
+      <Rows>
+        <SwitchRow
+          title={getSettingsLabel("homeProviderQuotaLimits", "Provider Quota Limits")}
+          sub={getSettingsLabel(
+            "homeProviderQuotaLimitsDesc",
+            "Pin the Provider Quota status container (with Refresh All button) to the top of the Home page."
+          )}
+          checked={pinProviderQuotaToHome}
+          onChange={(checked) => updateSetting(PIN_PROVIDER_QUOTA_TO_HOME_KEY, checked)}
+          disabled={loading}
+        />
+        <SwitchRow
+          title={getSettingsLabel("homeProviderTopology", "Provider Topology")}
+          sub={getSettingsLabel(
+            "homeProviderTopologyDesc",
+            "Show the Provider Topology on the Home page."
+          )}
+          checked={showProviderTopologyOnHome}
+          onChange={(checked) => updateSetting("showProviderTopologyOnHome", checked)}
+          disabled={loading}
+        />
+        <SwitchRow
+          title={getSettingsLabel("providerQuotaAutoRefreshToggle", "Automatic refresh")}
+          sub={getSettingsLabel(
+            "providerQuotaAutoRefreshToggleDesc",
+            "Refresh the quota view every few minutes while the page is visible."
+          )}
+          checked={autoRefreshProviderQuota}
+          onChange={async (checked) => {
+            if (checked && !settings.autoRefreshProviderQuotaInterval) {
+              await updateSetting("autoRefreshProviderQuotaInterval", 180);
+            }
+            await updateSetting("autoRefreshProviderQuota", checked);
+          }}
+          disabled={loading}
+        />
+        <FieldBlock
+          title={getSettingsLabel("providerQuotaAutoRefreshInterval", "Refresh interval")}
+          sub={getSettingsLabel(
+            "providerQuotaAutoRefreshIntervalDesc",
+            "How often the quota view should refresh, in seconds."
+          )}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min={10}
+              max={3600}
+              step={10}
+              value={quotaRefreshInterval}
+              onChange={async (e) => {
+                const next = Math.min(3600, Math.max(10, Number(e.target.value) || 180));
+                await updateSetting("autoRefreshProviderQuotaInterval", next);
+              }}
+              disabled={loading || !autoRefreshProviderQuota}
+              aria-label={getSettingsLabel("providerQuotaAutoRefreshInterval", "Refresh interval")}
+              className="h-11 w-28 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary disabled:opacity-50"
+            />
+            <span className="text-xs text-text-muted">{t("seconds")}</span>
           </div>
+        </FieldBlock>
+      </Rows>
 
+      <GroupHead title={t("appearanceCombos")} />
+      <Rows>
+        <FieldBlock
+          title={getSettingsLabel("comboConfigMode", "Combo configuration mode")}
+          sub={getSettingsLabel(
+            "comboConfigModeDesc",
+            "Choose how the combo create and edit dialog is organized."
+          )}
+        >
           <div
             role="radiogroup"
             aria-label={getSettingsLabel("comboConfigMode", "Combo configuration mode")}
-            className="grid grid-cols-1 sm:grid-cols-2 gap-2"
+            className="grid grid-cols-1 gap-2"
           >
             {comboConfigModeOptions.map((option) => {
               const active = comboConfigMode === option.id;
@@ -251,7 +296,7 @@ export default function AppearanceTab() {
                   disabled={loading}
                   onClick={() => updateSetting(COMBO_CONFIG_MODE_SETTING_KEY, option.id)}
                   className={cn(
-                    "flex items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-60",
+                    "flex min-h-11 items-start gap-3 rounded-lg border p-3 text-left transition-colors disabled:opacity-60",
                     active
                       ? "border-primary bg-primary/10 text-primary-text"
                       : "border-border bg-surface/40 text-text-main hover:border-primary/40"
@@ -275,161 +320,26 @@ export default function AppearanceTab() {
               );
             })}
           </div>
-        </div>
+        </FieldBlock>
+      </Rows>
 
-        <div className="pt-4 border-t border-border">
-          <div className="mb-3">
-            <p className="font-medium">
-              {getSettingsLabel("providerQuotaAutoRefresh", "Provider Quota auto refresh")}
-            </p>
-            <p className="text-sm text-text-muted">
-              {getSettingsLabel(
-                "providerQuotaAutoRefreshDesc",
-                "Refresh the Provider Limits view automatically while it stays open."
-              )}
-            </p>
-          </div>
-
-          <div className="rounded-lg border border-border bg-surface/40 divide-y divide-border/70">
-            <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <div>
-                <p className="font-medium">
-                  {getSettingsLabel("providerQuotaAutoRefreshToggle", "Automatic refresh")}
-                </p>
-                <p className="text-sm text-text-muted">
-                  {getSettingsLabel(
-                    "providerQuotaAutoRefreshToggleDesc",
-                    "Refresh the quota view every few minutes while the page is visible."
-                  )}
-                </p>
-              </div>
-              <Toggle
-                checked={autoRefreshProviderQuota}
-                onChange={async (checked) => {
-                  if (checked && !settings.autoRefreshProviderQuotaInterval) {
-                    await updateSetting("autoRefreshProviderQuotaInterval", 180);
-                  }
-                  await updateSetting("autoRefreshProviderQuota", checked);
-                }}
-                disabled={loading}
-              />
-            </div>
-
-            <div className="flex items-center justify-between gap-4 px-4 py-3">
-              <div>
-                <p className="font-medium">
-                  {getSettingsLabel("providerQuotaAutoRefreshInterval", "Refresh interval")}
-                </p>
-                <p className="text-sm text-text-muted">
-                  {getSettingsLabel(
-                    "providerQuotaAutoRefreshIntervalDesc",
-                    "How often the quota view should refresh, in seconds."
-                  )}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <input
-                  type="number"
-                  min={10}
-                  max={3600}
-                  step={10}
-                  value={quotaRefreshInterval}
-                  onChange={async (e) => {
-                    const next = Math.min(3600, Math.max(10, Number(e.target.value) || 180));
-                    await updateSetting("autoRefreshProviderQuotaInterval", next);
-                  }}
-                  disabled={loading || !autoRefreshProviderQuota}
-                  className="h-10 w-28 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary disabled:opacity-50"
-                />
-                <span className="text-xs text-text-muted">{t("seconds")}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
+      <GroupHead title={t("appearancePrivacy")} />
+      <Rows>
         <AccountEmailVisibilitySetting />
+        <SwitchRow
+          title={t("hideHealthLogs")}
+          sub={t("hideHealthLogsDesc")}
+          checked={settings.hideHealthCheckLogs === true}
+          onChange={() => updateSetting("hideHealthCheckLogs", !settings.hideHealthCheckLogs)}
+          disabled={loading}
+        />
+      </Rows>
 
-        <div className="pt-4 border-t border-border">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="font-medium">{t("hideHealthLogs")}</p>
-              <p className="text-sm text-text-muted">{t("hideHealthLogsDesc")}</p>
-            </div>
-            <Toggle
-              checked={settings.hideHealthCheckLogs === true}
-              onChange={() => updateSetting("hideHealthCheckLogs", !settings.hideHealthCheckLogs)}
-              disabled={loading}
-            />
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-border">
-          <p className="font-medium mb-1">{t("themeAccent")}</p>
-          <p className="text-sm text-text-muted mb-3">{t("themeAccentDesc")}</p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3">
-            {presetThemes.map((item) => {
-              const active = colorTheme === item.id;
-              return (
-                <button
-                  key={item.id}
-                  onClick={() => setColorTheme(item.id)}
-                  className={cn(
-                    "flex items-center justify-between gap-2 p-2 rounded-lg border transition-colors",
-                    active
-                      ? "border-primary bg-primary/10 text-primary-text"
-                      : "border-border hover:bg-surface/50 text-text-main"
-                  )}
-                >
-                  <span className="flex items-center gap-2">
-                    <span
-                      className="size-4 rounded-full border border-border"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <input
-              type="color"
-              value={customThemeColor}
-              onChange={(e) => setCustomThemeColor(e.target.value)}
-              className="h-10 w-12 rounded border border-border bg-surface cursor-pointer"
-              aria-label={t("themeCustom")}
-            />
-            <input
-              type="text"
-              value={customThemeColor}
-              onChange={(e) => setCustomThemeColor(e.target.value)}
-              placeholder="#2563eb"
-              maxLength={7}
-              className={`flex-1 h-10 px-3 rounded-lg bg-surface border text-sm text-text-main focus:outline-none ${isValidHex ? "border-border focus:border-primary" : "border-error focus:border-error"}`}
-            />
-            <Button onClick={() => setCustomColorTheme(customThemeColor)} disabled={!isValidHex}>
-              {t("themeCreate")}
-            </Button>
-          </div>
-        </div>
-
-        <div className="pt-4 border-t border-border">
-          <div className="flex items-center gap-3 mb-4">
-            <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-              <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-                badge
-              </span>
-            </div>
-            <div>
-              <h4 className="font-semibold">{t("whitelabeling")}</h4>
-              <p className="text-sm text-text-muted">{t("whitelabelingDesc")}</p>
-            </div>
-          </div>
-
+      <Fold title={t("whitelabeling")}>
+        <div className="px-4 pb-4">
+          <p className="mb-4 text-sm text-text-muted">{t("whitelabelingDesc")}</p>
           <div className="flex flex-col gap-4">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-col gap-2">
               <div>
                 <p className="font-medium">{t("appName")}</p>
                 <p className="text-sm text-text-muted">{t("appNameDesc")}</p>
@@ -440,7 +350,7 @@ export default function AppearanceTab() {
                 onChange={(e) => updateSetting("instanceName", e.target.value)}
                 placeholder="TRouteAI"
                 maxLength={100}
-                className="h-10 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary w-48"
+                className="h-11 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary w-full"
               />
             </div>
 
@@ -454,7 +364,7 @@ export default function AppearanceTab() {
                   type="text"
                   value={settings.customLogoUrl || ""}
                   onChange={(e) => updateSetting("customLogoUrl", e.target.value)}
-                  className="flex-1 h-10 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary"
+                  className="flex-1 h-11 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary"
                   placeholder="https://example.com/logo.png"
                   maxLength={2000}
                 />
@@ -474,7 +384,7 @@ export default function AppearanceTab() {
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("uploadLogo")}</p>
               <div className="flex items-center gap-2">
-                <label className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-sm text-text-main cursor-pointer hover:bg-surface/80 transition-colors">
+                <label className="flex items-center gap-2 min-h-11 px-4 py-2 rounded-lg bg-surface border border-border text-sm text-text-main cursor-pointer hover:bg-surface/80 transition-colors">
                   <input
                     type="file"
                     accept="image/png,image/jpeg,image/svg+xml,image/gif,image/webp"
@@ -548,7 +458,7 @@ export default function AppearanceTab() {
                   type="text"
                   value={settings.customFaviconUrl || ""}
                   onChange={(e) => updateSetting("customFaviconUrl", e.target.value)}
-                  className="flex-1 h-10 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary"
+                  className="flex-1 h-11 px-3 rounded-lg bg-surface border border-border text-sm text-text-main focus:outline-none focus:border-primary"
                   placeholder="https://example.com/favicon.ico"
                   maxLength={2000}
                 />
@@ -568,7 +478,7 @@ export default function AppearanceTab() {
             <div className="flex flex-col gap-2">
               <p className="font-medium">{t("uploadFavicon")}</p>
               <div className="flex items-center gap-2">
-                <label className="flex items-center gap-2 px-4 py-2 rounded-lg bg-surface border border-border text-sm text-text-main cursor-pointer hover:bg-surface/80 transition-colors">
+                <label className="flex items-center gap-2 min-h-11 px-4 py-2 rounded-lg bg-surface border border-border text-sm text-text-main cursor-pointer hover:bg-surface/80 transition-colors">
                   <input
                     type="file"
                     accept="image/png,image/x-icon,image/svg+xml,image/gif,image/webp"
@@ -639,7 +549,7 @@ export default function AppearanceTab() {
             </div>
           </div>
         </div>
-      </div>
-    </Card>
+      </Fold>
+    </div>
   );
 }

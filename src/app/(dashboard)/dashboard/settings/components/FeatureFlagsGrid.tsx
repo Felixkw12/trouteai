@@ -3,7 +3,10 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useTranslations } from "next-intl";
 import { matchesSearch } from "@/shared/utils/turkishText";
+import { GroupHead, Rows } from "@/shared/components/easy";
 import FeatureFlagCard from "./FeatureFlagCard";
+
+const GROUP_ORDER = ["security", "network", "policies", "runtime", "cli", "health"] as const;
 
 // Type for flag data from API
 interface FlagData {
@@ -262,11 +265,10 @@ export default function FeatureFlagsGrid() {
   }, [loadFlags, t]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-text-main">{t("title")}</h1>
           {summary && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
               <span className="font-medium text-text-main tabular-nums">
@@ -288,7 +290,7 @@ export default function FeatureFlagsGrid() {
         <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
           {/* Search input with search icon */}
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-2.5 top-2 text-sm text-text-muted">
+            <span className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[18px] text-text-muted">
               search
             </span>
             <input
@@ -297,7 +299,7 @@ export default function FeatureFlagsGrid() {
               aria-label={t("searchPlaceholder")}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-control border border-border bg-surface py-1.5 pl-8 pr-4 text-sm text-text-main placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:w-64"
+              className="w-full rounded-control border border-border bg-surface min-h-11 py-1.5 pl-10 pr-4 text-sm text-text-main placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:w-64"
             />
           </div>
 
@@ -310,7 +312,7 @@ export default function FeatureFlagsGrid() {
               ),
             })}
             onChange={(e) => setCategory(e.target.value)}
-            className="w-full rounded-control border border-border bg-surface px-3 py-1.5 text-sm text-text-main focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:w-auto"
+            className="w-full rounded-control border border-border bg-surface px-3 py-1.5 min-h-11 text-sm text-text-main focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:w-auto"
           >
             {CATEGORIES.map((cat) => (
               <option key={cat.value} value={cat.value} className="bg-card text-text-primary">
@@ -401,7 +403,7 @@ export default function FeatureFlagsGrid() {
         </div>
       )}
 
-      {/* Grid */}
+      {/* Rows, one titled group per category */}
       {!loading && !error && (
         <>
           {filteredFlags.length === 0 ? (
@@ -410,28 +412,34 @@ export default function FeatureFlagsGrid() {
               <p className="mt-2 text-sm">{t("noSearchResults")}</p>
             </div>
           ) : (
-            <div
-              className="grid gap-4"
-              style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 320px), 1fr))" }}
-            >
-              {filteredFlags.map((flag) => (
-                <FeatureFlagCard
-                  key={flag.key}
-                  flag={{
-                    ...flag,
-                    label: t.has(`definitions.${flag.key}.label`)
-                      ? t(`definitions.${flag.key}.label`)
-                      : flag.label,
-                    description: t.has(`definitions.${flag.key}.description`)
-                      ? t(`definitions.${flag.key}.description`)
-                      : flag.description,
-                  }}
-                  onToggle={handleToggle}
-                  onReset={handleReset}
-                  saving={savingKeys.has(flag.key)}
-                />
-              ))}
-            </div>
+            GROUP_ORDER.map((cat) => {
+              const inGroup = filteredFlags.filter((f) => f.category === cat);
+              if (inGroup.length === 0) return null;
+              return (
+                <section key={cat}>
+                  <GroupHead title={t(`categories.${cat}`)} count={inGroup.length} id={cat} />
+                  <Rows>
+                    {inGroup.map((flag) => (
+                      <FeatureFlagCard
+                        key={flag.key}
+                        flag={{
+                          ...flag,
+                          label: t.has(`definitions.${flag.key}.label`)
+                            ? t(`definitions.${flag.key}.label`)
+                            : flag.label,
+                          description: t.has(`definitions.${flag.key}.description`)
+                            ? t(`definitions.${flag.key}.description`)
+                            : flag.description,
+                        }}
+                        onToggle={handleToggle}
+                        onReset={handleReset}
+                        saving={savingKeys.has(flag.key)}
+                      />
+                    ))}
+                  </Rows>
+                </section>
+              );
+            })
           )}
 
           {/* Reset All button */}

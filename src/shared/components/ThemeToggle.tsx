@@ -11,22 +11,17 @@ export default function ThemeToggle({
   className?: any;
   variant?: string;
 }) {
-  const { toggleTheme, isDark } = useTheme();
+  const { setTheme, isDark } = useTheme();
   const t = useTranslations("header");
   const toggleLabel = isDark ? t("switchToLightMode") : t("switchToDarkMode");
 
   const variants = {
     default: cn(
-      "flex size-8 items-center justify-center rounded-md",
-      "text-text-muted hover:bg-surface-2 hover:text-text-main",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+      "easy-iconbtn",
       "transition-colors"
     ),
     card: cn(
-      "flex size-8 items-center justify-center rounded-md",
-      "border border-border bg-surface",
-      "text-text-muted hover:bg-surface-2 hover:text-text-main",
-      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+      "easy-iconbtn border border-border bg-surface",
       "transition-colors"
     ),
   };
@@ -34,7 +29,7 @@ export default function ThemeToggle({
   return (
     <button
       type="button"
-      onClick={toggleTheme}
+      onClick={() => setTheme(isDark ? "light" : "dark")}
       className={cn(variants[variant], className)}
       aria-label={toggleLabel}
       title={toggleLabel}

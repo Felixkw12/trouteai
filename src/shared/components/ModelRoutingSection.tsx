@@ -3,7 +3,11 @@
 import { confirmDialog } from "./ConfirmDialog";
 import { useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import Card from "./Card";
+import Button from "./Button";
+import Input from "./Input";
+import Select from "./Select";
+import Toggle from "./Toggle";
+import { Rows, GroupHead, FieldBlock } from "./easy";
 import { matchesOnlyPaidModels } from "@/shared/utils/freeModels";
 
 export interface ModelMapping {
@@ -23,6 +27,7 @@ interface Combo {
 
 export default function ModelRoutingSection({ combos: externalCombos }: { combos?: Combo[] } = {}) {
   const t = useTranslations("settings");
+  const tc = useTranslations("common");
   const [mappings, setMappings] = useState<ModelMapping[]>([]);
   const [internalCombos, setInternalCombos] = useState<Combo[]>([]);
   const [loading, setLoading] = useState(true);
@@ -164,189 +169,139 @@ export default function ModelRoutingSection({ combos: externalCombos }: { combos
   // mix of free and paid models (or nothing recognizable) is left alone.
   const patternIsPaidOnly = hidePaidModels && matchesOnlyPaidModels(pattern);
 
-  return (
-    <Card>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-lg bg-primary/10 text-primary-text">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              route
-            </span>
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold">{t("modelRoutingTitle")}</h3>
-            <p className="text-sm text-text-muted">{t("modelRoutingDesc")}</p>
-          </div>
-        </div>
-        {!adding && (
-          <button
-            onClick={() => setAdding(true)}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-lg
-                       bg-primary/10 text-primary-text hover:bg-primary/20 transition-colors"
-          >
-            <span className="material-symbols-outlined text-[14px]">add</span>
-            {t("addRule")}
-          </button>
-        )}
-      </div>
+  const iconBtn =
+    "easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2";
 
-      {/* Inline form */}
-      {adding && (
-        <div className="mt-3 p-3 rounded-lg border border-primary/20 bg-primary/[0.03] dark:bg-primary/[0.06]">
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div>
-              <label className="text-[10px] font-medium text-text-muted uppercase tracking-wider">
-                {t("pattern")}
-              </label>
-              <input
+  return (
+    <section>
+      <GroupHead title={t("modelRoutingTitle")} count={mappings.length || undefined} />
+      <Rows>
+        <div data-easy="row" className="flex items-center gap-3 px-4 py-3">
+          <p className="min-w-0 flex-1 text-[12.5px] leading-snug text-text-muted">
+            {t("modelRoutingDesc")}
+          </p>
+          {!adding && (
+            <Button variant="primary" icon="add" onClick={() => setAdding(true)}>
+              {t("addRule")}
+            </Button>
+          )}
+        </div>
+
+        {adding && (
+          <>
+            <FieldBlock title={t("pattern")} sub={t("patternHint")}>
+              <Input
                 value={pattern}
                 onChange={(e) => setPattern(e.target.value)}
                 placeholder="claude-sonnet*"
-                className="w-full mt-0.5 px-2.5 py-1.5 text-xs rounded-lg border border-border
-                           bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
               />
-              <p className="text-[11px] text-text-muted mt-0.5">{t("patternHint")}</p>
               {patternIsPaidOnly && (
-                <p className="text-[11px] text-warning mt-0.5">
+                <p className="mt-1.5 text-[12.5px] text-warning">
                   {t("paidModelPatternWarning") ||
                     "This pattern only matches paid models — enable paid models or adjust the pattern."}
                 </p>
               )}
-            </div>
-            <div>
-              <label className="text-[10px] font-medium text-text-muted uppercase tracking-wider">
-                {t("routeToCombo")}
-              </label>
-              <select
+            </FieldBlock>
+            <FieldBlock title={t("routeToCombo")}>
+              <Select
                 value={comboId}
                 onChange={(e) => setComboId(e.target.value)}
-                className="w-full mt-0.5 px-2.5 py-1.5 text-xs rounded-lg border border-border
-                           bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
-              >
-                <option value="">{t("selectCombo")}</option>
-                {combos.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="text-[10px] font-medium text-text-muted uppercase tracking-wider">
-                {t("priority")}
-              </label>
-              <input
+                placeholder={t("selectCombo")}
+                options={combos.map((c) => ({ value: c.id, label: c.name }))}
+              />
+            </FieldBlock>
+            <FieldBlock title={t("priority")} sub={t("priorityHint")}>
+              <Input
                 type="number"
                 value={priority}
                 onChange={(e) => setPriority(Number(e.target.value))}
-                className="w-full mt-0.5 px-2.5 py-1.5 text-xs rounded-lg border border-border
-                           bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-28"
               />
-              <p className="text-[11px] text-text-muted mt-0.5">{t("priorityHint")}</p>
-            </div>
-            <div>
-              <label className="text-[10px] font-medium text-text-muted uppercase tracking-wider">
-                {t("description")}
-              </label>
-              <input
+            </FieldBlock>
+            <FieldBlock title={t("description")}>
+              <Input
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="Route Opus models to frontier combo"
-                className="w-full mt-0.5 px-2.5 py-1.5 text-xs rounded-lg border border-border
-                           bg-surface focus:outline-none focus:ring-1 focus:ring-primary"
               />
+            </FieldBlock>
+            <div data-easy="row" className="flex items-center gap-2 px-4 py-3">
+              <Button
+                variant="primary"
+                onClick={handleSave}
+                disabled={!pattern.trim() || !comboId || patternIsPaidOnly}
+              >
+                {editingId ? t("update") : t("save")}
+              </Button>
+              <Button variant="secondary" onClick={resetForm}>
+                {t("cancel")}
+              </Button>
             </div>
-          </div>
-          <div className="flex items-center gap-2 mt-2.5">
-            <button
-              onClick={handleSave}
-              disabled={!pattern.trim() || !comboId || patternIsPaidOnly}
-              className="px-3 py-1 text-xs font-medium rounded-lg bg-primary text-on-primary
-                         hover:bg-primary/90 disabled:opacity-40 transition-colors"
-            >
-              {editingId ? t("update") : t("save")}
-            </button>
-            <button
-              onClick={resetForm}
-              className="px-3 py-1 text-xs font-medium rounded-lg
-                         bg-surface-2 hover:bg-surface-2 transition-colors"
-            >
-              {t("cancel")}
-            </button>
-          </div>
-        </div>
-      )}
+          </>
+        )}
 
-      {/* Mappings list */}
-      {loading ? (
-        <div className="mt-3 text-xs text-text-muted">{t("loading")}</div>
-      ) : mappings.length === 0 ? (
-        <div className="mt-3 text-center py-4">
-          <p className="text-xs text-text-muted">{t("noRoutingRules")}</p>
-          <p className="text-[10px] text-text-muted mt-1">{t("routingRuleHint")}</p>
-        </div>
-      ) : (
-        <div className="mt-3 flex flex-col gap-1.5">
-          {mappings.map((m) => (
+        {loading ? (
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted">
+            {t("loading")}
+          </p>
+        ) : mappings.length === 0 ? (
+          <div data-easy="row" className="px-4 py-3">
+            <p className="text-[13.5px] font-[550] text-text-main">{t("noRoutingRules")}</p>
+            <p className="mt-0.5 text-[12.5px] leading-snug text-text-muted">
+              {t("routingRuleHint")}
+            </p>
+          </div>
+        ) : (
+          mappings.map((m) => (
             <div
               key={m.id}
-              className={`flex items-center justify-between px-3 py-2 rounded-lg border transition-colors
-                ${
-                  m.enabled
-                    ? "border-border bg-surface"
-                    : "border-border bg-surface-2/50 opacity-50"
-                }`}
+              data-easy="row"
+              className={`flex flex-col gap-1 px-4 py-2.5 sm:flex-row sm:items-center sm:gap-3 ${
+                m.enabled ? "" : "opacity-60"
+              }`}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <code className="text-xs px-1.5 py-0.5 rounded bg-warning/10 text-warning font-mono shrink-0">
+              <div className="min-w-0 flex-1">
+                <span className="block break-all font-mono text-[13px] text-text-main">
                   {m.pattern}
-                </code>
-                <span className="text-text-muted text-[10px]">→</span>
-                <span className="text-xs font-medium text-primary-text truncate">
-                  {m.comboName || m.comboId.slice(0, 8)}
                 </span>
-                {m.description && (
-                  <span className="text-[10px] text-text-muted truncate hidden sm:inline">
-                    {m.description}
-                  </span>
-                )}
-                <span className="text-[10px] px-1 py-0.5 rounded bg-surface-2 text-text-muted shrink-0">
-                  P{m.priority}
+                <span className="block text-[12.5px] text-text-muted">
+                  → {m.comboName || m.comboId.slice(0, 8)} · P{m.priority}
+                  {m.description ? ` · ${m.description}` : ""}
                 </span>
               </div>
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex shrink-0 items-center gap-1">
+                <Toggle
+                  checked={m.enabled}
+                  onChange={() => handleToggle(m)}
+                  ariaLabel={m.enabled ? t("disable") : t("enable")}
+                />
                 <button
-                  onClick={() => handleToggle(m)}
-                  className="p-1 rounded hover:bg-surface-2 transition-colors"
-                  title={m.enabled ? t("disable") : t("enable")}
-                >
-                  <span
-                    className={`material-symbols-outlined text-[14px] ${m.enabled ? "text-success" : "text-text-muted"}`}
-                  >
-                    {m.enabled ? "toggle_on" : "toggle_off"}
-                  </span>
-                </button>
-                <button
+                  type="button"
                   onClick={() => handleEdit(m)}
-                  className="p-1 rounded hover:bg-surface-2 transition-colors"
-                  title="Edit"
+                  className={`${iconBtn} hover:text-text-main`}
+                  title={tc("edit")}
+                  aria-label={tc("edit")}
                 >
-                  <span className="material-symbols-outlined text-[14px] text-text-muted">
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
                     edit
                   </span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleDelete(m.id)}
-                  className="p-1 rounded hover:bg-error/10 transition-colors"
-                  title="Delete"
+                  className={`${iconBtn} hover:text-error`}
+                  title={tc("delete")}
+                  aria-label={tc("delete")}
                 >
-                  <span className="material-symbols-outlined text-[14px] text-error">delete</span>
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    delete
+                  </span>
                 </button>
               </div>
             </div>
-          ))}
-        </div>
-      )}
-    </Card>
+          ))
+        )}
+      </Rows>
+    </section>
   );
 }

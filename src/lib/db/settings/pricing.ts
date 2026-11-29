@@ -4,7 +4,7 @@
 
 import { getDbInstance } from "../core";
 import { backupDbFile } from "../backup";
-import { invalidateDbCache } from "../readCache";
+import { getPricingVersion, invalidateDbCache } from "../readCache";
 import { PROVIDER_ID_TO_ALIAS } from "@trouteai/open-sse/config/providerModels.ts";
 import { type JsonRecord, toRecord } from "./shared";
 
@@ -120,26 +120,80 @@ export async function getPricingWithSources(): Promise<{
   };
 }
 
-export async function getPricingForModel(provider: string, model: string) {
+// Every chat request asks for the price of its model. Reading the four layers from the database,
+// parsing them and merging them takes longer than the rest of the lookup, so the merged table is
+// kept until the pricing is changed (readCache.invalidateDbCache("pricing")) or for 30 seconds,
+// the same time the read cache of the pricing has. The keys are indexed in lower case once.
+const PRICING_MEMO_TTL_MS = 30_000;
+let pricingMemo: {
+  version: number;
+  at: number;
+  db: unknown;
+  pricing: PricingByProvider;
+  found: Map<string, JsonRecord | null>;
+} | null = null;
+const PRICING_FOUND_MAX = 2000;
+const lowerKeyIndexes = new WeakMap<object, Map<string, unknown>>();
+
+async function getMergedPricingMemo() {
+  const version = getPricingVersion();
+  const db = getDbInstance();
+  const now = Date.now();
+  if (
+    pricingMemo &&
+    pricingMemo.version === version &&
+    pricingMemo.db === db &&
+    now - pricingMemo.at < PRICING_MEMO_TTL_MS
+  ) {
+    return pricingMemo;
+  }
   const pricing = await getPricing();
+  // a change that came while the layers were read leaves no memo behind
+  const fresh = { version, at: now, db, pricing, found: new Map<string, JsonRecord | null>() };
+  pricingMemo = getPricingVersion() === version ? fresh : null;
+  return fresh;
+}
 
-  const findKeyInsensitive = <T>(
-    obj: Record<string, T> | undefined | null,
-    key: string
-  ): T | undefined => {
-    if (!obj || !key) return undefined;
-    const lowerKey = key.toLowerCase();
+// The first key that matches without regard to case, as a scan of the entries would find it.
+function findKeyInsensitive<T>(
+  obj: Record<string, T> | undefined | null,
+  key: string
+): T | undefined {
+  if (!obj || !key) return undefined;
+  let index = lowerKeyIndexes.get(obj);
+  if (!index) {
+    index = new Map();
     for (const [k, v] of Object.entries(obj)) {
-      if (k.toLowerCase() === lowerKey) return v;
+      const lower = k.toLowerCase();
+      if (!index.has(lower)) index.set(lower, v);
     }
-    return undefined;
-  };
+    lowerKeyIndexes.set(obj, index);
+  }
+  return index.get(key.toLowerCase()) as T | undefined;
+}
 
+export async function getPricingForModel(provider: string, model: string) {
+  const memo = await getMergedPricingMemo();
+  // The answer for one provider and model is the same until the pricing changes, a provider
+  // without a price (most custom ones) included: it takes the longest walk through the tables.
+  const askKey = `${provider}\u0000${model}`;
+  if (memo.found.has(askKey)) return memo.found.get(askKey) ?? null;
+  const modelPricing = findPricingForModel(memo.pricing, provider, model);
+  if (memo.found.size >= PRICING_FOUND_MAX) memo.found.clear();
+  memo.found.set(askKey, modelPricing);
+  return modelPricing;
+}
+
+function findPricingForModel(
+  pricing: PricingByProvider,
+  provider: string,
+  model: string
+): JsonRecord | null {
   const pLower = (provider || "").toLowerCase();
   let providerPricing = findKeyInsensitive<PricingModels>(pricing, pLower);
 
   if (!providerPricing) {
-    const alias = findKeyInsensitive<string>(PROVIDER_ID_TO_ALIAS, pLower);
+    const alias = scanKeyInsensitive<string>(PROVIDER_ID_TO_ALIAS, pLower);
     if (alias) providerPricing = findKeyInsensitive(pricing, alias);
   }
 
@@ -170,6 +224,19 @@ export async function getPricingForModel(provider: string, model: string) {
   }
 
   return modelPricing || null;
+}
+
+// For tables that are not the memoized pricing (the provider alias map is written in code).
+function scanKeyInsensitive<T>(
+  obj: Record<string, T> | undefined | null,
+  key: string
+): T | undefined {
+  if (!obj || !key) return undefined;
+  const lowerKey = key.toLowerCase();
+  for (const [k, v] of Object.entries(obj)) {
+    if (k.toLowerCase() === lowerKey) return v;
+  }
+  return undefined;
 }
 
 export async function updatePricing(pricingData: PricingByProvider) {
@@ -234,6 +301,7 @@ export async function resetPricing(provider: string, model?: string) {
   }
 
   backupDbFile("pre-write");
+  invalidateDbCache("pricing");
   const allRows = db.prepare("SELECT key, value FROM key_value WHERE namespace = 'pricing'").all();
   const result: Record<string, unknown> = {};
   for (const row of allRows) {
@@ -250,5 +318,6 @@ export async function resetAllPricing() {
   const db = getDbInstance();
   db.prepare("DELETE FROM key_value WHERE namespace = 'pricing'").run();
   backupDbFile("pre-write");
+  invalidateDbCache("pricing");
   return {};
 }

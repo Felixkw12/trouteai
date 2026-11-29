@@ -1496,13 +1496,29 @@ async function handleSingleModelChatInner(
           breaker._onFailure();
         }
 
+        // A name no connected account serves: say which combos can be asked for instead of
+        // naming a provider the person never added.
+        let unservedMessage: string | null = null;
+        if (!credentials && !comboName && excludedConnectionIds.size === 0 && !lastError) {
+          try {
+            const { getProviderConnections } = await import("@/lib/localDb");
+            const own = (await getProviderConnections({ provider })) as unknown[];
+            if (own.length === 0) {
+              const { listComboNames, noServeSentence } = await import("../services/model");
+              unservedMessage = noServeSentence(modelStr, await listComboNames());
+            }
+          } catch {
+            unservedMessage = null;
+          }
+        }
         const noCredsRes = handleNoCredentials(
           credentials,
           excludedConnectionIds.size > 0 ? Array.from(excludedConnectionIds)[0] : null,
           provider,
           model,
           lastError,
-          lastStatus
+          lastStatus,
+          unservedMessage
         );
         const lastFailedConnectionId =
           excludedConnectionIds.size > 0

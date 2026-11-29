@@ -37,7 +37,7 @@ export default function FusionDefaultsFields({
   const num = (value: string) => (value ? Number(value) : undefined);
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-3 border-t border-border/50">
+    <div data-easy="row" className="grid grid-cols-1 gap-3 px-4 py-3 md:grid-cols-2">
       <Input
         label={translateOrFallback(t, "fusionJudgeModel", "Judge Model")}
         type="text"

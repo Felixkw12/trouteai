@@ -11,6 +11,7 @@ import {
 import { containsTextualToolCallMarker } from "../utils/textualToolCall.ts";
 import { getAnyReasoningValue } from "../utils/reasoningFields.ts";
 import { newResponseId } from "../utils/responseId.ts";
+import { claudeCacheFields } from "../utils/cacheReport.ts";
 
 type JsonRecord = Record<string, unknown>;
 
@@ -672,17 +673,17 @@ function convertOpenAINonStreamingToClaude(openaiResponse: JsonRecord): JsonReco
 
   // OpenAI prompt_tokens includes cached tokens; Claude reports them separately.
   const usageSrc = toRecord(openaiResponse.usage);
-  const promptDetails = toRecord(usageSrc.prompt_tokens_details);
   const promptTokens = toNumber(usageSrc.prompt_tokens, 0);
-  const cacheRead = toNumber(promptDetails.cached_tokens, 0);
-  const cacheCreate = toNumber(promptDetails.cache_creation_tokens, 0);
+  // The cache figures in whatever shape the upstream reported them; null when it reported none
+  // (the Messages API's own form for "not known", never a 0 that reads as a fact).
+  const cacheFields = claudeCacheFields(usageSrc);
+  const cacheRead = cacheFields.cache_read_input_tokens ?? 0;
+  const cacheCreate = cacheFields.cache_creation_input_tokens ?? 0;
   const claudeUsage: JsonRecord = {
     input_tokens: Math.max(0, promptTokens - cacheRead - cacheCreate),
     output_tokens: toNumber(usageSrc.completion_tokens, 0),
+    ...cacheFields,
   };
-  // The Messages API always reports both cache counters (0 when nothing was cached).
-  claudeUsage.cache_creation_input_tokens = cacheCreate;
-  claudeUsage.cache_read_input_tokens = cacheRead;
 
   // A stop sequence that ended the answer (reported by the upstream step on the choice).
   const stopSequence =

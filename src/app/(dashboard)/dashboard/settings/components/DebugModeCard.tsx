@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Card, Toggle } from "@/shared/components";
+import { SwitchRow } from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 export default function DebugModeCard() {
@@ -50,20 +50,12 @@ export default function DebugModeCard() {
   };
 
   return (
-    <Card>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-            <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-              bug_report
-            </span>
-          </div>
-          <div>
-            <h3 className="text-sm font-semibold text-text-main">{t("debugToggle")}</h3>
-          </div>
-        </div>
-        <Toggle checked={debugMode} onChange={updateDebugMode} disabled={loading} />
-      </div>
-    </Card>
+    <SwitchRow
+      title={t("debugToggle")}
+      sub={t("debugToggleDescription")}
+      checked={debugMode}
+      onChange={updateDebugMode}
+      disabled={loading}
+    />
   );
 }

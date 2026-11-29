@@ -12,8 +12,7 @@ export default function BadGatewayPage() {
         "Check provider credentials and model availability.",
         "Inspect the request logs for the upstream error details.",
       ]}
-      primaryAction={{ href: "/dashboard/providers", label: "Open Providers" }}
-      secondaryAction={{ href: "/dashboard/logs", label: "Open Logs" }}
+      primaryAction={{ href: "/home", label: "Try again" }}
     />
   );
 }

@@ -3,7 +3,7 @@
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Card } from "@/shared/components";
+import { Row, Rows } from "@/shared/components/easy";
 import { getProviderDisplayName } from "@/lib/display/names";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
 
@@ -58,12 +58,6 @@ type AutopilotReport = {
     actionableCount: number;
   };
   providers: AutopilotProvider[];
-};
-
-const STATUS_STYLES: Record<AutopilotReport["status"], string> = {
-  healthy: "text-success",
-  warning: "text-warning",
-  critical: "text-error",
 };
 
 const SEVERITY_STYLES: Record<AutopilotIssue["severity"], string> = {
@@ -209,7 +203,7 @@ function ProviderIssues({
                         key={`${issue.id}:${action.type}`}
                         onClick={() => void onApply(issue, action)}
                         disabled={busy || Boolean(busyAction)}
-                        className="rounded-control border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary-text transition-colors hover:bg-primary/20 disabled:opacity-50"
+                        className="min-h-[var(--tap)] cursor-pointer rounded-control border border-primary/30 bg-primary/10 px-3 text-xs font-medium text-primary-text transition-colors hover:bg-primary/20 disabled:opacity-50"
                       >
                         {busy ? t("applying") : actionLabel(action, t)}
                       </button>
@@ -225,7 +219,7 @@ function ProviderIssues({
   );
 }
 
-export default function ProviderHealthAutopilotCard() {
+export default function ProviderHealthAutopilotCard({ refreshKey = 0 }: { refreshKey?: number }) {
   const t = useTranslations("providerHealthAutopilot");
   const nodeMap = useProviderNodeMap();
   const [report, setReport] = useState<AutopilotReport | null>(null);
@@ -254,7 +248,7 @@ export default function ProviderHealthAutopilotCard() {
     void load();
     const timer = setInterval(() => void load(), 15000);
     return () => clearInterval(timer);
-  }, [load]);
+  }, [load, refreshKey]);
 
   const topProviders = useMemo(
     () =>
@@ -302,57 +296,18 @@ export default function ProviderHealthAutopilotCard() {
     [load, t]
   );
 
+  const statusKind = report?.status === "critical" ? "err" : report?.status === "warning" ? "warn" : "ok";
   return (
-    <Card className="p-5">
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-        <div>
-          <div className="flex items-center gap-3">
-            <div className="flex size-9 items-center justify-center rounded-control border border-border bg-surface-2 text-text-muted">
-              <span className="material-symbols-outlined text-[18px]">health_and_safety</span>
-            </div>
-            <div>
-              <h2 className="text-sm font-semibold text-text-main">{t("title")}</h2>
-              <p className="text-sm text-text-muted">{t("description")}</p>
-            </div>
-          </div>
-        </div>
-        <button
-          onClick={() => void load()}
-          disabled={loading}
-          className="rounded-control border border-border bg-surface px-3 py-2 text-sm font-medium text-text-main transition-colors hover:bg-surface-2 disabled:opacity-50"
-        >
-          {t("refresh")}
-        </button>
-      </div>
-
-      <div className="mt-4 grid gap-3 md:grid-cols-4">
-        <div className="rounded-card border border-border bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">{t("status")}</p>
-          <p
-            className={`mt-1 text-2xl font-semibold tracking-tight capitalize ${STATUS_STYLES[report?.status || "healthy"]}`}
-          >
-            {t(`state.${report?.status || "loading"}`)}
-          </p>
-        </div>
-        <div className="rounded-card border border-border bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">{t("issues")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-            {report?.summary.issueCount ?? 0}
-          </p>
-        </div>
-        <div className="rounded-card border border-border bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">{t("actions")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-            {report?.summary.actionableCount ?? 0}
-          </p>
-        </div>
-        <div className="rounded-card border border-border bg-surface p-4">
-          <p className="text-xs font-medium text-text-muted">{t("connections")}</p>
-          <p className="mt-1 text-2xl font-semibold tracking-tight text-text-main tabular-nums">
-            {report?.summary.connectionCount ?? 0}
-          </p>
-        </div>
-      </div>
+    <div>
+      <Rows>
+        <Row
+          icon="health_and_safety"
+          title={t("title")}
+          sub={`${t("issues")}: ${report?.summary.issueCount ?? 0} · ${t("actions")}: ${report?.summary.actionableCount ?? 0} · ${t("connections")}: ${report?.summary.connectionCount ?? 0}`}
+          pill={{ kind: statusKind, label: t(`state.${report?.status || "loading"}`) }}
+        />
+      </Rows>
+      <p className="mt-2 px-1 text-[12.5px] leading-snug text-text-muted">{t("description")}</p>
 
       {message && (
         <div className="mt-4 rounded-control border border-primary/30 bg-primary/10 px-3 py-2 text-sm text-primary-text">
@@ -412,6 +367,6 @@ export default function ProviderHealthAutopilotCard() {
           ))}
         </div>
       )}
-    </Card>
+    </div>
   );
 }

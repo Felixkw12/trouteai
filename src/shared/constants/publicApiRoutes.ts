@@ -16,6 +16,7 @@ const PUBLIC_API_ROUTE_PREFIXES = [
 
 const PUBLIC_READONLY_API_ROUTE_PREFIXES = [
   "/api/health/ping",
+  "/api/health/ready",
   "/api/settings/require-login",
   // The tab icon of every page, the sign-in page included.
   "/api/settings/favicon",

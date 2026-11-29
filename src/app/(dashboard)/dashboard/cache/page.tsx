@@ -1,12 +1,16 @@
 "use client";
 
 import { useState, useEffect, useCallback, type ReactNode } from "react";
-import { Card, Button, EmptyState } from "@/shared/components";
+import { Button, EmptyState } from "@/shared/components";
 import { useNotificationStore } from "@/store/notificationStore";
 import { useTranslations } from "next-intl";
 import { useProviderNodeMap, resolveProviderName } from "@/lib/display/useProviderNodeMap";
+import Link from "next/link";
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
+import CacheHealthTab from "../analytics/CacheHealthTab";
 import CacheEntriesTab from "./components/CacheEntriesTab";
 import ReasoningCacheTab from "./components/ReasoningCacheTab";
+import { ScrollX, Stat, StatePill, GroupHead } from "@/shared/components/easy";
 
 interface SemanticCacheStats {
   memoryEntries: number;
@@ -78,22 +82,7 @@ function StatCard({
   value: string | number;
   sub?: string;
 }) {
-  return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <div className="flex items-center gap-1.5 text-xs font-medium text-text-muted">
-        <span className="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">
-          {icon}
-        </span>
-        <span className="truncate" title={label}>
-          {label}
-        </span>
-      </div>
-      <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-text-main">
-        {value}
-      </div>
-      {sub && <div className="mt-1 text-xs text-text-muted">{sub}</div>}
-    </div>
-  );
+  return <Stat icon={icon} label={label} value={value} sub={sub} />;
 }
 
 function SectionBadge({
@@ -165,8 +154,8 @@ function DetailStat({
   accent?: string;
 }) {
   return (
-    <div className="rounded-control border border-border bg-surface px-3 py-2.5">
-      <div className="truncate text-xs font-medium text-text-muted" title={label}>
+    <div className="rounded-card bg-surface px-3.5 py-3 shadow-[var(--shadow-1)]">
+      <div className="text-xs font-medium text-text-muted">
         {label}
       </div>
       <div className={`mt-1 text-sm font-semibold tabular-nums ${accent}`}>{value}</div>
@@ -227,7 +216,7 @@ function PromptTrendPanel({
 }) {
   if (trend.length === 0) {
     return (
-      <div className="rounded-card border border-border bg-surface p-5">
+      <div className="rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
         <div className="flex items-center gap-2">
           <span className="material-symbols-outlined text-base text-text-muted" aria-hidden="true">
             timeline
@@ -252,7 +241,7 @@ function PromptTrendPanel({
   const maxRequests = Math.max(1, ...trend.map((point) => point.requests));
 
   return (
-    <div className="w-full self-start rounded-card border border-border bg-surface p-5">
+    <div className="w-full self-start rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
       <div className="flex flex-col gap-2 md:flex-row md:items-start md:justify-between">
         <div>
           <div className="flex items-center gap-2">
@@ -271,7 +260,7 @@ function PromptTrendPanel({
         </SectionBadge>
       </div>
 
-      <div className="mt-5 grid gap-3 md:grid-cols-3">
+      <div className="mt-4 grid grid-cols-2 gap-2.5 wide:grid-cols-3">
         <DetailStat label={cachedRequestsLabel} value={totalCachedRequests.toLocaleString()} />
         <DetailStat label={busiestHourLabel} value={formatHour(busiestHour.timestamp)} />
         <DetailStat
@@ -281,7 +270,7 @@ function PromptTrendPanel({
       </div>
 
       <div className="mt-5 overflow-hidden rounded-card border border-border bg-surface">
-        <div className="grid grid-cols-[84px_minmax(0,1fr)_92px_120px] gap-3 border-b border-border px-4 py-3 text-xs font-medium text-text-muted">
+        <div className="grid grid-cols-[52px_minmax(0,1fr)_60px_72px] gap-2 border-b border-border px-3 py-3 sm:grid-cols-[84px_minmax(0,1fr)_92px_120px] sm:gap-3 sm:px-4 [&>span]:min-w-0 [&>span]:break-words text-xs font-medium text-text-muted">
           <span>{hourLabel}</span>
           <span>{activityLabel}</span>
           <span>{cacheRateLabel}</span>
@@ -299,7 +288,7 @@ function PromptTrendPanel({
               return (
                 <div
                   key={point.timestamp}
-                  className="grid grid-cols-[84px_minmax(0,1fr)_92px_120px] gap-3 border-b border-border px-4 py-3 last:border-b-0"
+                  className="grid grid-cols-[52px_minmax(0,1fr)_60px_72px] gap-2 border-b border-border px-3 py-3 sm:grid-cols-[84px_minmax(0,1fr)_92px_120px] sm:gap-3 sm:px-4 [&>span]:min-w-0 [&>span]:break-words last:border-b-0"
                 >
                   <div className="text-sm font-medium tabular-nums text-text-main">
                     {formatHour(point.timestamp)}
@@ -336,6 +325,7 @@ const REFRESH_INTERVAL_SECONDS = REFRESH_INTERVAL_MS / 1000;
 export default function CachePage() {
   const t = useTranslations("cache");
   const tu = useTranslations("usageTabs");
+  const te = useTranslations("easy");
   const tSettings = useTranslations("settings");
   const tRoot = useTranslations();
   const notify = useNotificationStore();
@@ -417,7 +407,7 @@ export default function CachePage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex justify-end">
+      <PagePrimary>
         <Button
           variant="secondary"
           icon="refresh"
@@ -428,46 +418,54 @@ export default function CachePage() {
         >
           {t("refresh")}
         </Button>
-      </div>
+      </PagePrimary>
 
-      <div className="flex w-full items-stretch gap-0.5 rounded-control border border-border bg-surface-2 p-0.5 sm:inline-flex sm:w-fit sm:items-center">
-        <button
-          type="button"
-          onClick={() => setActiveView("prompt")}
-          aria-pressed={activeView === "prompt"}
-          className={`min-h-11 flex-1 px-1.5 rounded-md text-xs font-medium transition-colors sm:h-8 sm:min-h-0 sm:flex-none sm:px-3 sm:text-sm sm:whitespace-nowrap ${
-            activeView === "prompt"
-              ? "bg-surface text-text-main border border-border dark:bg-white/10"
-              : "text-text-muted hover:text-text-main"
-          }`}
-        >
-          {t("promptCache")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveView("semantic")}
-          aria-pressed={activeView === "semantic"}
-          className={`min-h-11 flex-1 px-1.5 rounded-md text-xs font-medium transition-colors sm:h-8 sm:min-h-0 sm:flex-none sm:px-3 sm:text-sm sm:whitespace-nowrap ${
-            activeView === "semantic"
-              ? "bg-surface text-text-main border border-border dark:bg-white/10"
-              : "text-text-muted hover:text-text-main"
-          }`}
-        >
-          {t("semanticCache")}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveView("reasoning")}
-          aria-pressed={activeView === "reasoning"}
-          className={`min-h-11 flex-1 px-1.5 rounded-md text-xs font-medium transition-colors sm:h-8 sm:min-h-0 sm:flex-none sm:px-3 sm:text-sm sm:whitespace-nowrap ${
-            activeView === "reasoning"
-              ? "bg-surface text-text-main border border-border dark:bg-white/10"
-              : "text-text-muted hover:text-text-main"
-          }`}
-        >
-          {t("reasoningCache")}
-        </button>
-      </div>
+      <CacheHealthTab />
+
+      <Link
+        href="/dashboard/settings/cache"
+        prefetch={false}
+        className="focus-ring inline-flex min-h-[var(--tap)] items-center gap-2 self-start text-sm font-medium text-primary hover:underline"
+      >
+        <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+          memory
+        </span>
+        {te("cacheSettings")}
+      </Link>
+
+      <section aria-labelledby="cache-kind">
+        <GroupHead title={<span id="cache-kind">{te("cacheKindTitle")}</span>} />
+        <div role="radiogroup" aria-labelledby="cache-kind" className="flex flex-wrap gap-2">
+          {(
+            [
+              ["prompt", t("promptCache")],
+              ["semantic", t("semanticCache")],
+              ["reasoning", t("reasoningCache")],
+            ] as const
+          ).map(([value, label]) => {
+            const on = activeView === value;
+            return (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={on}
+                onClick={() => setActiveView(value)}
+                className={`inline-flex min-h-[var(--tap)] cursor-pointer items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold transition-colors ${
+                  on
+                    ? "border-primary bg-primary-soft text-primary-text"
+                    : "border-border-strong bg-surface text-text-muted hover:text-text-main"
+                }`}
+              >
+                <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+                  {on ? "radio_button_checked" : "radio_button_unchecked"}
+                </span>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       {loading && (
         <div className="grid grid-cols-1 gap-6" aria-busy="true" aria-label={t("loadingCacheAria")}>
@@ -490,13 +488,10 @@ export default function CachePage() {
       )}
 
       {!loading && stats && activeView === "prompt" && pc && (pc.requestsWithCacheControl > 0 || pc.totalCachedTokens > 0) && (
-        <Card>
-          <div className="flex flex-col gap-6 p-5 md:p-6">
+        <section>
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
               <div className="space-y-2">
-                <SectionBadge icon="bolt" tone="green">
-                  {t("promptCache")}
-                </SectionBadge>
                 <div>
                   <h2 className="text-sm font-semibold text-text-main">{t("promptCache")}</h2>
                   <p className="mt-1 max-w-3xl text-sm text-text-muted">
@@ -513,7 +508,7 @@ export default function CachePage() {
 
             {pc ? (
               <>
-                <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+                <div className="grid grid-cols-2 gap-2.5 wide:grid-cols-5">
                   <StatCard
                     icon="speed"
                     label={t("cacheRate")}
@@ -546,14 +541,14 @@ export default function CachePage() {
                   />
                 </div>
 
-                <div className="w-full rounded-card border border-border bg-surface p-5">
+                <div className="w-full rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
                   <div>
                     <h3 className="text-sm font-semibold text-text-main">{t("byProvider")}</h3>
                     <p className="mt-1 text-sm text-text-muted">{t("providerCacheRateDesc")}</p>
                   </div>
 
                   {providerEntries.length > 0 ? (
-                    <div className="mt-3 overflow-x-auto rounded-card border border-border bg-surface">
+                    <ScrollX className="mt-3 rounded-card bg-surface shadow-[var(--shadow-1)]">
                       <table className="w-full text-sm">
                         <thead>
                           <tr className="border-b border-border text-left text-xs font-medium text-text-muted">
@@ -611,7 +606,7 @@ export default function CachePage() {
                           })}
                         </tbody>
                       </table>
-                    </div>
+                    </ScrollX>
                   ) : (
                     <div className="mt-3 rounded-card border border-dashed border-border bg-surface-2/40 px-4 py-6 text-center text-sm text-text-muted">
                       {t("noPromptCacheData")}
@@ -641,27 +636,18 @@ export default function CachePage() {
               </div>
             )}
           </div>
-        </Card>
+        </section>
       )}
 
       {!loading && stats && activeView === "semantic" && (
-        <Card>
-          <div className="flex flex-col gap-6 p-5 md:p-6">
+        <section>
+          <div className="flex flex-col gap-4">
             <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
               <div className="space-y-2">
                 <div className="flex flex-wrap items-center gap-2">
-                  <SectionBadge
-                    icon={semanticCacheEnabled ? "database" : "block"}
-                    tone={semanticCacheEnabled ? "green" : "amber"}
-                  >
-                    {t("semanticCache")}
-                  </SectionBadge>
-                  <SectionBadge
-                    icon={semanticCacheEnabled ? "check_circle" : "do_not_disturb_on"}
-                    tone={semanticCacheEnabled ? "green" : "amber"}
-                  >
+                  <StatePill kind={semanticCacheEnabled ? "ok" : "warn"}>
                     {semanticCacheEnabled ? tSettings("enabled") : tRoot("disabled")}
-                  </SectionBadge>
+                  </StatePill>
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-text-main">{t("semanticCache")}</h2>
@@ -690,7 +676,7 @@ export default function CachePage() {
               </div>
             )}
 
-            <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 wide:grid-cols-4">
               <StatCard
                 icon="memory"
                 label={t("memoryEntries")}
@@ -718,7 +704,7 @@ export default function CachePage() {
             </div>
 
             <div className="grid gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-              <div className="rounded-card border border-border bg-surface p-5">
+              <div className="rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
                 <div className="flex items-center justify-between gap-4">
                   <div>
                     <h3 className="text-sm font-semibold text-text-main">{t("performance")}</h3>
@@ -750,7 +736,7 @@ export default function CachePage() {
               </div>
 
               <div className="space-y-4">
-                <div className="rounded-card border border-border bg-surface p-5">
+                <div className="rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
                   <h3 className="text-sm font-semibold text-text-main">{t("behavior")}</h3>
                   <div className="mt-4 grid gap-3">
                     <InfoRow icon="info">{t("behaviorDeterministic")}</InfoRow>
@@ -764,7 +750,7 @@ export default function CachePage() {
                   </div>
                 </div>
 
-                <div className="rounded-card border border-border bg-surface p-5">
+                <div className="rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
                   <div className="flex items-center gap-2">
                     <span
                       className="material-symbols-outlined text-base text-text-muted"
@@ -788,7 +774,7 @@ export default function CachePage() {
               </div>
             </div>
 
-            <div className="rounded-card border border-border bg-surface p-5">
+            <div className="rounded-card bg-surface p-4 shadow-[var(--shadow-1)]">
               <div className="mb-4 flex flex-col gap-1">
                 <h3 className="text-sm font-semibold text-text-main">{t("entries")}</h3>
                 <p className="text-sm text-text-muted">{t("semanticEntriesDesc")}</p>
@@ -796,15 +782,13 @@ export default function CachePage() {
               <CacheEntriesTab />
             </div>
           </div>
-        </Card>
+        </section>
       )}
 
       {activeView === "reasoning" && (
-        <Card padding="none" className="overflow-hidden">
-          <div className="p-6">
-            <ReasoningCacheTab />
-          </div>
-        </Card>
+        <section>
+          <ReasoningCacheTab />
+        </section>
       )}
     </div>
   );

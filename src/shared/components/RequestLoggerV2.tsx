@@ -12,6 +12,7 @@ import {
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import Card from "./Card";
+import Fold from "./easy/Fold";
 import ColumnToggle from "./ColumnToggle";
 import EmptyState from "./EmptyState";
 import RequestLoggerDetail from "./RequestLoggerDetail";
@@ -856,8 +857,8 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, { initialSelectedId?: 
       <div className="flex flex-col gap-4">
         {/* Toolbar: the controls most people need stay visible */}
         <div className="flex flex-wrap items-center gap-2">
-          {/* Recording: shown here only while paused, otherwise inside Filters */}
-          {!recording && !showFilters ? recordingButton : null}
+          {/* Recording toggle: always on the first screen, its state is the one thing to see */}
+          {recordingButton}
 
           {/* Search */}
           <div className="relative min-w-[200px] basis-full flex-1 sm:basis-0">
@@ -951,7 +952,6 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, { initialSelectedId?: 
         {showFilters && (
           <div className="flex flex-col gap-3 rounded-card border border-border bg-surface p-3">
             <div className="flex flex-wrap items-center gap-2">
-              {recordingButton}
               {/* Provider Dropdown */}
               <select
                 value={selectedProvider}
@@ -1214,10 +1214,10 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, { initialSelectedId?: 
         </div>
 
         {/* Table */}
-        <Card padding="none" className="min-h-[460px] resize-y overflow-auto bg-surface">
+        <Card padding="none" className="min-h-[140px] sm:min-h-[460px] sm:resize-y overflow-auto bg-surface">
           <div
             ref={scrollContainerRef}
-            className="p-0 overflow-x-auto overflow-y-auto h-full min-h-[460px]"
+            className="p-0 overflow-x-auto overflow-y-auto h-full min-h-[120px] sm:min-h-[460px]"
           >
             {loading && logs.length === 0 ? (
               <div className="p-8 text-center text-text-muted">{t("loadingLogs")}</div>
@@ -1629,13 +1629,9 @@ const RequestLoggerV2 = forwardRef<RequestLoggerV2Handle, { initialSelectedId?: 
           </div>
         </Card>
 
-        <div className="text-xs text-text-muted">
-          {t("callLogsInfo", {
-            dataDir: "{DATA_DIR}/call_logs/",
-            retentionDays: "CALL_LOG_RETENTION_DAYS",
-            maxEntries: "CALL_LOG_MAX_ENTRIES",
-          })}
-        </div>
+        <Fold title={t("callLogsTitle")} className="mt-0">
+          <p className="px-4 pb-4 text-sm text-text-muted">{t("callLogsInfo")}</p>
+        </Fold>
 
         {/* Detail Modal */}
         {selectedLog && (

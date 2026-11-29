@@ -1,4 +1,5 @@
 import { register } from "../registry.ts";
+import { claudeCacheFields } from "../../utils/cacheReport.ts";
 import { FORMATS } from "../formats.ts";
 import { CLAUDE_OAUTH_TOOL_PREFIX } from "../request/openai-to-claude.ts";
 import { hasToolCallShim, applyToolCallShimToBuffer } from "../helpers/toolCallShim.ts";
@@ -179,11 +180,10 @@ export function openaiToClaudeResponse(chunk, state) {
     const outputTokens =
       typeof chunk.usage.completion_tokens === "number" ? chunk.usage.completion_tokens : 0;
 
-    // Extract cache tokens from prompt_tokens_details
-    const cachedTokens = chunk.usage.prompt_tokens_details?.cached_tokens;
-    const cacheCreationTokens = chunk.usage.prompt_tokens_details?.cache_creation_tokens;
-    const cacheReadTokens = typeof cachedTokens === "number" ? cachedTokens : 0;
-    const cacheCreateTokens = typeof cacheCreationTokens === "number" ? cacheCreationTokens : 0;
+    // The cache figures, in whatever shape the upstream reported them; null when it reported none.
+    const cacheFields = claudeCacheFields(chunk.usage);
+    const cacheReadTokens = cacheFields.cache_read_input_tokens ?? 0;
+    const cacheCreateTokens = cacheFields.cache_creation_input_tokens ?? 0;
 
     // input_tokens = prompt_tokens - cached_tokens - cache_creation_tokens
     // Because OpenAI's prompt_tokens includes all prompt-side tokens
@@ -192,17 +192,8 @@ export function openaiToClaudeResponse(chunk, state) {
     state.usage = {
       input_tokens: inputTokens,
       output_tokens: outputTokens,
+      ...cacheFields,
     };
-
-    // Add cache_read_input_tokens if present
-    if (cacheReadTokens > 0) {
-      state.usage.cache_read_input_tokens = cacheReadTokens;
-    }
-
-    // Add cache_creation_input_tokens if present
-    if (cacheCreateTokens > 0) {
-      state.usage.cache_creation_input_tokens = cacheCreateTokens;
-    }
 
     // Note: completion_tokens_details.reasoning_tokens is already included in output_tokens
     // No need to add separately as Claude expects total output_tokens
@@ -253,8 +244,10 @@ export function openaiToClaudeResponse(chunk, state) {
               ? state.estimatedInputTokens
               : 0,
           output_tokens: 0,
-          cache_creation_input_tokens: 0,
-          cache_read_input_tokens: 0,
+          // Nothing is known about the cache yet; the final usage carries it (null when the
+          // upstream reports none), so no 0 is claimed here.
+          cache_creation_input_tokens: null,
+          cache_read_input_tokens: null,
         },
       },
     });

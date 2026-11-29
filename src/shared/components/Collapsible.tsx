@@ -42,15 +42,15 @@ export default function Collapsible({
 
   const wrapperClasses = cn(
     variant === "default"
-      ? "rounded-card border border-border bg-surface"
-      : "rounded-control border border-border bg-surface-2/50",
+      ? "rounded-card bg-surface shadow-[var(--shadow-1)]"
+      : "rounded-control border border-border bg-surface-2",
     className
   );
 
   const headerRowClasses = cn(
     "flex items-center gap-3",
     variant === "default" ? "p-4" : "p-3",
-    "hover:bg-surface-2/60 transition-colors",
+    "hover:bg-surface-2 transition-colors",
     open && "border-b border-border"
   );
 
@@ -64,7 +64,7 @@ export default function Collapsible({
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="flex items-center gap-3 flex-1 min-w-0 text-start -m-1 p-1 rounded-control focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="flex min-h-11 items-center gap-3 flex-1 min-w-0 text-start -m-1 p-1 rounded-control focus-visible:outline-none"
         >
           <span
             className="material-symbols-outlined text-text-muted text-[18px] shrink-0"
@@ -81,7 +81,7 @@ export default function Collapsible({
             </span>
           )}
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-text-main truncate">{title}</div>
+            <div className="text-[15px] font-[650] text-text-main truncate">{title}</div>
             {subtitle && <div className="text-xs text-text-muted truncate">{subtitle}</div>}
           </div>
         </button>

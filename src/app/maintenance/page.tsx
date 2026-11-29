@@ -34,18 +34,12 @@ export default function MaintenancePage() {
           </li>
         </ul>
 
-        <div className="mt-8 flex flex-col sm:flex-row gap-3">
+        <div className="mt-8 flex justify-center">
           <Link
-            href="/dashboard/health"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg text-white text-sm font-semibold bg-primary hover:bg-primary-hover transition-all duration-200 motion-reduce:transition-none"
+            href="/home"
+            className="btn-lift btn-lift-primary inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-6 text-[13px] font-semibold text-on-primary hover:bg-primary-hover"
           >
-            View System Status
-          </Link>
-          <Link
-            href="/dashboard/health"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-semibold border border-border hover:bg-bg-alt transition-colors duration-200 motion-reduce:transition-none"
-          >
-            Open Health Dashboard
+            Try again
           </Link>
         </div>
       </section>

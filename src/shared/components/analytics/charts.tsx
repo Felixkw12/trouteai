@@ -646,7 +646,7 @@ export function ServiceTierBreakdown({ byServiceTier, summary }) {
   }
 
   return (
-    <Card className="overflow-hidden">
+    <Card padding="none" className="overflow-hidden">
       <div className="p-4 border-b border-border flex items-center justify-between gap-3">
         <h3 className="text-sm font-semibold text-text-main">
           {translateCostText(t, "serviceTierBreakdownTitle", "Service Tier")}

@@ -1,7 +1,15 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Card, ModelSelectField, Toggle } from "@/shared/components";
+import { Button, Input, ModelSelectField } from "@/shared/components";
+import {
+  Rows,
+  GroupHead,
+  SwitchRow,
+  FieldBlock,
+  Fold,
+  StatePill,
+} from "@/shared/components/easy";
 import { useTranslations } from "next-intl";
 
 export default function BackgroundDegradationTab() {
@@ -84,171 +92,147 @@ export default function BackgroundDegradationTab() {
 
   const mapEntries = Object.entries(config.degradationMap || {}) as [string, string][];
 
-  return (
-    <Card>
-      <div className="flex items-center gap-3 mb-5">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            speed
-          </span>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-sm font-semibold text-text-main">
-            {t("backgroundDegradationTitle") || "Background Task Degradation"}
-          </h3>
-          <p className="text-sm text-text-muted">
-            {t("backgroundDegradationDesc") ||
-              "Auto-redirect background requests (titles, summaries) to cheaper models"}
-          </p>
-        </div>
-        {status === "saved" && (
-          <span className="text-xs font-medium text-success flex items-center gap-1">
-            <span className="material-symbols-outlined text-[14px]">check_circle</span>{" "}
-            {t("saved") || "Saved"}
-          </span>
-        )}
-      </div>
+  const iconBtn =
+    "easy-iconbtn inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-control text-text-muted hover:bg-surface-2 hover:text-error disabled:cursor-not-allowed disabled:opacity-60";
+  const removeLabel = t("remove") || "Remove";
 
-      {/* Toggle */}
-      <div className="flex items-center justify-between p-4 rounded-lg bg-surface/30 border border-border/30 mb-4">
-        <div>
-          <p className="text-sm font-medium">
-            {t("enableDegradation") || "Enable Background Degradation"}
-          </p>
-          <p className="text-xs text-text-muted mt-0.5">
-            {t("enableDegradationHint") ||
-              "Automatically use cheaper models for background utility tasks"}
-          </p>
-        </div>
-        <Toggle
+  return (
+    <section>
+      <GroupHead title={t("backgroundDegradationTitle") || "Background Task Degradation"} />
+      <Rows>
+        <SwitchRow
+          title={t("enableDegradation") || "Enable Background Degradation"}
+          sub={
+            t("backgroundDegradationDesc") ||
+            "Auto-redirect background requests (titles, summaries) to cheaper models"
+          }
           checked={config.enabled}
           onChange={(enabled) => save({ enabled })}
           disabled={loading || saving}
-          ariaLabel={t("enableDegradation") || "Enable Background Degradation"}
         />
-      </div>
-
-      {/* Stats */}
-      {config.stats && config.stats.detected > 0 && (
-        <div className="flex items-center gap-4 p-3 rounded-lg bg-surface-2 border border-border mb-4">
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[16px] text-text-muted">analytics</span>
-            <span className="text-xs text-text-muted">
-              {t("tasksDetected") || "Tasks detected"}:
-            </span>
-            <span className="text-sm font-mono font-semibold text-primary-text">
+        {status === "saved" && (
+          <div data-easy="row" className="px-4 py-2.5">
+            <StatePill kind="ok">{t("saved") || "Saved"}</StatePill>
+          </div>
+        )}
+        {config.stats && config.stats.detected > 0 && (
+          <p data-easy="row" className="px-4 py-3 text-[12.5px] text-text-muted">
+            {t("tasksDetected") || "Tasks detected"}:{" "}
+            <span className="font-mono text-[13.5px] font-semibold text-text-main">
               {config.stats.detected}
             </span>
-          </div>
-        </div>
-      )}
+          </p>
+        )}
+      </Rows>
 
       {config.enabled && (
         <>
-          {/* Degradation Map */}
-          <div className="mb-4">
-            <p className="text-xs font-medium text-text-muted mb-2">
-              {t("degradationMap") || "Model Degradation Map"}
-            </p>
-
-            {/* Add new mapping */}
-            <div className="flex items-center gap-2 mb-3">
-              <div className="flex-1">
+          <GroupHead
+            title={t("degradationMap") || "Model Degradation Map"}
+            count={mapEntries.length || undefined}
+          />
+          <Rows>
+            <FieldBlock title={t("premiumModel") || "Premium model"}>
+              <div className="flex flex-col gap-2.5">
                 <ModelSelectField
                   value={newFrom}
                   onChange={setNewFrom}
                   placeholder={t("premiumModel") || "Premium model"}
+                  ariaLabel={t("premiumModel") || "Premium model"}
                 />
-              </div>
-              <span className="text-text-muted text-lg">→</span>
-              <div className="flex-1">
+                <p className="text-[12.5px] text-text-muted" aria-hidden="true">
+                  ↓ {t("cheapModel") || "Cheap model"}
+                </p>
                 <ModelSelectField
                   value={newTo}
                   onChange={setNewTo}
                   placeholder={t("cheapModel") || "Cheap model"}
+                  ariaLabel={t("cheapModel") || "Cheap model"}
                 />
-              </div>
-              <button
-                onClick={addMapping}
-                disabled={saving || !newFrom.trim() || !newTo.trim()}
-                className="px-3 py-2 rounded-lg text-sm font-medium bg-primary/10 text-primary-text hover:bg-primary/20 disabled:opacity-50 transition-all"
-              >
-                {t("add") || "Add"}
-              </button>
-            </div>
-
-            {/* Existing mappings */}
-            {mapEntries.length > 0 && (
-              <div className="rounded-lg border border-border/30 divide-y divide-border/20 max-h-48 overflow-y-auto">
-                {mapEntries.map(([from, to]) => (
-                  <div key={from} className="flex items-center gap-3 px-4 py-2">
-                    <code className="text-xs text-warning flex-1 truncate">{from}</code>
-                    <span className="material-symbols-outlined text-[14px] text-text-muted">
-                      arrow_forward
-                    </span>
-                    <code className="text-xs text-primary-text flex-1 truncate">{to}</code>
-                    <button
-                      onClick={() => removeMapping(from)}
-                      disabled={saving}
-                      className="p-1 rounded hover:bg-error/10 text-text-muted hover:text-error transition-all"
-                    >
-                      <span className="material-symbols-outlined text-[16px]">close</span>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {/* Detection Patterns */}
-          <details className="group">
-            <summary className="text-xs font-medium text-text-muted cursor-pointer flex items-center gap-1 mb-2">
-              <span className="material-symbols-outlined text-[14px] group-open:rotate-90 transition-transform">
-                chevron_right
-              </span>
-              {t("detectionPatterns") || "Detection Patterns"} (
-              {config.detectionPatterns?.length || 0})
-            </summary>
-
-            {/* Add new pattern */}
-            <div className="flex items-center gap-2 mb-3">
-              <input
-                type="text"
-                placeholder={t("newPattern") || 'e.g. "generate a title"'}
-                value={newPattern}
-                onChange={(e) => setNewPattern(e.target.value)}
-                className="flex-1 px-3 py-2 rounded-lg text-sm bg-surface border border-border/50 focus:border-primary/50 focus:outline-none"
-              />
-              <button
-                onClick={addPattern}
-                disabled={saving || !newPattern.trim()}
-                className="px-3 py-2 rounded-lg text-sm font-medium bg-primary/10 text-primary-text hover:bg-primary/20 disabled:opacity-50 transition-all"
-              >
-                {t("add") || "Add"}
-              </button>
-            </div>
-
-            {/* Existing patterns */}
-            <div className="flex flex-wrap gap-2">
-              {(config.detectionPatterns || []).map((pattern, idx) => (
-                <span
-                  key={idx}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs bg-primary/10 text-primary-text border border-primary/20"
-                >
-                  {pattern}
-                  <button
-                    onClick={() => removePattern(idx)}
-                    className="hover:text-error transition-colors"
-                    disabled={saving}
+                <div>
+                  <Button
+                    variant="primary"
+                    onClick={addMapping}
+                    disabled={saving || !newFrom.trim() || !newTo.trim()}
                   >
-                    <span className="material-symbols-outlined text-[12px]">close</span>
+                    {t("add") || "Add"}
+                  </Button>
+                </div>
+              </div>
+            </FieldBlock>
+            {mapEntries.map(([from, to]) => (
+              <div key={from} data-easy="row" className="flex items-center gap-2 py-2 ps-4 pe-1">
+                <div className="min-w-0 flex-1">
+                  <span className="block break-all font-mono text-[13px] text-text-main">
+                    {from}
+                  </span>
+                  <span className="block break-all font-mono text-[12.5px] text-text-muted">
+                    → {to}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeMapping(from)}
+                  disabled={saving}
+                  className={iconBtn}
+                  title={removeLabel}
+                  aria-label={removeLabel}
+                >
+                  <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                    close
+                  </span>
+                </button>
+              </div>
+            ))}
+          </Rows>
+
+          <Fold
+            title={t("detectionPatterns") || "Detection Patterns"}
+            count={config.detectionPatterns?.length || 0}
+            flush
+          >
+            <Rows flat>
+              <FieldBlock title={t("newPattern") || 'e.g. "generate a title"'}>
+                <div className="flex flex-col gap-2.5 sm:flex-row">
+                  <Input
+                    type="text"
+                    placeholder={t("newPattern") || 'e.g. "generate a title"'}
+                    value={newPattern}
+                    onChange={(e) => setNewPattern(e.target.value)}
+                    className="flex-1"
+                  />
+                  <Button
+                    variant="primary"
+                    onClick={addPattern}
+                    disabled={saving || !newPattern.trim()}
+                  >
+                    {t("add") || "Add"}
+                  </Button>
+                </div>
+              </FieldBlock>
+              {(config.detectionPatterns || []).map((pattern, idx) => (
+                <div key={idx} data-easy="row" className="flex items-center gap-2 py-2 ps-4 pe-1">
+                  <span className="min-w-0 flex-1 break-words text-[13px] text-text-main">
+                    {pattern}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => removePattern(idx)}
+                    disabled={saving}
+                    className={iconBtn}
+                    title={removeLabel}
+                    aria-label={removeLabel}
+                  >
+                    <span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+                      close
+                    </span>
                   </button>
-                </span>
+                </div>
               ))}
-            </div>
-          </details>
+            </Rows>
+          </Fold>
         </>
       )}
-    </Card>
+    </section>
   );
 }

@@ -39,11 +39,9 @@ interface ProviderSummaryCardProps {
   disabledConfigured: boolean;
   displayMode: ProviderDisplayMode;
   modelSearchQuery: string;
-  onBatchTest(mode: string): void;
   onCategoryChange(category: string | null, freeOnly: boolean): void;
   onDisplayModeChange(mode: ProviderDisplayMode): void;
   onNewProvider(): void;
-  onImportFromFile(): void;
   searchQuery: string;
   setModelSearchQuery(value: string): void;
   setSearchQuery(value: string): void;
@@ -51,7 +49,6 @@ interface ProviderSummaryCardProps {
   summaryStats: ProviderSummaryStats;
   t: ProviderMessageTranslator;
   tc: ProviderMessageTranslator;
-  testingMode: string | null;
   /** Whether the "Filters & tools" panel is open (owned by the page, remembered per browser). */
   toolsOpen: boolean;
   onToolsOpenChange(open: boolean): void;
@@ -97,11 +94,9 @@ export default function ProviderSummaryCard({
   disabledConfigured,
   displayMode,
   modelSearchQuery,
-  onBatchTest,
   onCategoryChange,
   onDisplayModeChange,
   onNewProvider,
-  onImportFromFile,
   searchQuery,
   setModelSearchQuery,
   setSearchQuery,
@@ -109,7 +104,6 @@ export default function ProviderSummaryCard({
   summaryStats,
   t,
   tc,
-  testingMode,
   toolsOpen,
   onToolsOpenChange,
 }: ProviderSummaryCardProps) {
@@ -280,20 +274,6 @@ export default function ProviderSummaryCard({
             <div className="flex flex-wrap items-center gap-2">
               <Button size="sm" variant="secondary" icon="checklist" onClick={onNewProvider}>
                 {providerText(t, "stepByStepSetup", "Step-by-step setup")}
-              </Button>
-              <Button size="sm" variant="secondary" icon="upload_file" onClick={onImportFromFile}>
-                {providerText(t, "importFromFile", "Import from file")}
-              </Button>
-              <Button
-                size="sm"
-                variant="secondary"
-                icon="play_arrow"
-                loading={testingMode === "all"}
-                disabled={!!testingMode}
-                onClick={() => onBatchTest("all")}
-                title={t("testAll")}
-              >
-                {testingMode === "all" ? t("testing") : t("testAll")}
               </Button>
               {activeFilterCount > 0 && (
                 <Button size="sm" variant="ghost" icon="filter_alt_off" onClick={clearFilters}>

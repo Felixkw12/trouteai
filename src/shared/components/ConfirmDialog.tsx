@@ -9,9 +9,15 @@ import Input from "./Input";
 export interface ConfirmOptions {
   title?: ReactNode;
   message: ReactNode;
+  /** The act's own name (Remove account, not Confirm). */
+  confirmLabel?: ReactNode;
   confirmText?: ReactNode;
   cancelText?: ReactNode;
   variant?: ButtonVariant;
+  /** A solid error button for the act (the default of a confirmation). */
+  danger?: boolean;
+  /** The act stays disabled until this word is typed in. */
+  typed?: string;
 }
 
 export interface PromptOptions {
@@ -32,8 +38,10 @@ type DialogState =
  */
 export function useConfirmDialog() {
   const t = useTranslations("common");
+  const te = useTranslations("easyShell");
   const [state, setState] = useState<DialogState | null>(null);
   const [value, setValue] = useState("");
+  const [typedValue, setTypedValue] = useState("");
   const stateRef = useRef<DialogState | null>(null);
   const returnFocusRef = useRef<HTMLElement | null>(null);
 
@@ -64,7 +72,10 @@ export function useConfirmDialog() {
 
   const confirm = useCallback(
     (options: ConfirmOptions) =>
-      new Promise<boolean>((resolve) => open({ kind: "confirm", options, resolve })),
+      new Promise<boolean>((resolve) => {
+        setTypedValue("");
+        open({ kind: "confirm", options, resolve });
+      }),
     [open]
   );
 
@@ -105,6 +116,9 @@ export function useConfirmDialog() {
   let dialog: ReactNode = null;
   if (state?.kind === "confirm") {
     const { options } = state;
+    const typed = options.typed?.trim();
+    const matches = !typed || typedValue.trim() === typed;
+    const variant = options.variant ?? (options.danger === false ? "primary" : "danger");
     dialog = (
       <Modal
         isOpen
@@ -114,16 +128,32 @@ export function useConfirmDialog() {
         showCloseButton={false}
         footer={
           <>
-            <Button variant="ghost" onClick={() => finish(false)}>
+            <Button variant="ghost" onClick={() => finish(false)} data-confirm-cancel autoFocus>
               {options.cancelText ?? t("cancel")}
             </Button>
-            <Button variant={options.variant ?? "danger"} onClick={() => finish(true)}>
-              {options.confirmText ?? t("confirmAction")}
+            <Button variant={variant} disabled={!matches} onClick={() => finish(true)}>
+              {options.confirmLabel ?? options.confirmText ?? t("confirmAction")}
             </Button>
           </>
         }
       >
         <p className="whitespace-pre-line text-sm text-text-muted">{options.message}</p>
+        {typed && (
+          <div className="mt-3 flex flex-col gap-2">
+            <p className="text-[13px] text-text-main">
+              {te.rich("typeToConfirm", {
+                value: typed,
+                word: (chunks) => <code className="font-mono font-bold text-error-text">{chunks}</code>,
+              })}
+            </p>
+            <Input
+              value={typedValue}
+              onChange={(e) => setTypedValue(e.target.value)}
+              aria-label={typed}
+              autoComplete="off"
+            />
+          </div>
+        )}
       </Modal>
     );
   } else if (state?.kind === "prompt") {

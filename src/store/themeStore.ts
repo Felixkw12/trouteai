@@ -20,7 +20,7 @@ const useThemeStore = create<ThemeState>()(
     (set, get) => ({
       theme: THEME_CONFIG.defaultTheme,
       colorTheme: "trouteai",
-      customColor: "#2563eb",
+      customColor: "#4f46e5",
 
       setTheme: (theme) => {
         set({ theme });
@@ -58,9 +58,8 @@ const useThemeStore = create<ThemeState>()(
 );
 
 export const COLOR_THEMES: Record<string, string> = {
-  trouteai: "#2563eb",
+  trouteai: "#4f46e5",
   coral: "#e54d5e",
-  indigo: "#4f46e5",
   red: "#ef4444",
   green: "#16a34a",
   violet: "#7c3aed",
@@ -92,6 +91,7 @@ function applyColorTheme(colorTheme: string, customColor: string) {
     root.style.removeProperty("--color-primary");
     root.style.removeProperty("--color-primary-hover");
     root.style.removeProperty("--color-primary-text");
+    for (const name of ACCENT_PROPS) root.style.removeProperty(name);
     return;
   }
   const baseColor =
@@ -105,13 +105,28 @@ function applyColorTheme(colorTheme: string, customColor: string) {
   root.style.setProperty("--color-primary", baseColor);
   root.style.setProperty("--color-primary-hover", hoverColor);
   root.style.setProperty("--color-primary-text", textColor);
+  // The accent, its soft ground (active menu, selected, focus halo) and the text on it follow.
+  root.style.setProperty("--color-accent", baseColor);
+  root.style.setProperty("--color-accent-hover", hoverColor);
+  root.style.setProperty(
+    "--color-primary-soft",
+    `color-mix(in srgb, ${baseColor} 14%, var(--color-surface))`
+  );
+  root.style.setProperty("--color-on-primary", "#ffffff");
 }
+
+const ACCENT_PROPS = [
+  "--color-accent",
+  "--color-accent-hover",
+  "--color-primary-soft",
+  "--color-on-primary",
+];
 
 function normalizeHexColor(color: string) {
   const value = (color || "").trim();
   const hex = value.startsWith("#") ? value : `#${value}`;
   const valid = /^#([0-9a-fA-F]{6})$/.test(hex);
-  return valid ? hex.toLowerCase() : "#2563eb";
+  return valid ? hex.toLowerCase() : "#4f46e5";
 }
 
 function shadeHexColor(hex: string, percent: number) {

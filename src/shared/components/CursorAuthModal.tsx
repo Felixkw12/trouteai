@@ -131,12 +131,12 @@ export default function CursorAuthModal({
 
             {/* Info message if not auto-detected */}
             {!autoDetected && !error && (
-              <div className="bg-blue-50 dark:bg-blue-900/20 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+              <div className="bg-primary-soft p-3 rounded-lg border border-primary/20">
                 <div className="flex gap-2">
-                  <span className="material-symbols-outlined text-blue-600 dark:text-blue-400">
+                  <span className="material-symbols-outlined text-primary">
                     info
                   </span>
-                  <p className="text-sm text-blue-800 dark:text-blue-200">
+                  <p className="text-sm text-text-main">
                     {t("cursorNotDetected")}
                   </p>
                 </div>

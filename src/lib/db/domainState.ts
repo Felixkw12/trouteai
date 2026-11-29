@@ -558,8 +558,26 @@ export function loadAllLockedIdentifiers() {
  * @param {string} name
  * @param {{ state: string, failureCount: number, lastFailureTime: number|null, options?: object }} cbState
  */
+// Every answered request tells its breaker "success", which in most cases leaves the state as it
+// was. A row that would be written exactly as it is already stored is not written again.
+const lastSavedBreaker = new Map<string, string>();
+let lastSavedBreakerDb: unknown = null;
+
 export function saveCircuitBreakerState(name: string, cbState: CircuitBreakerStateRecord) {
   const db = getDbInstance();
+  const options = cbState.options ? JSON.stringify(cbState.options) : null;
+  const fingerprint = JSON.stringify([
+    cbState.state,
+    cbState.failureCount,
+    cbState.lastFailureTime,
+    options,
+  ]);
+  if (lastSavedBreakerDb !== db) {
+    lastSavedBreaker.clear();
+    lastSavedBreakerDb = db;
+  }
+  if (lastSavedBreaker.get(name) === fingerprint) return;
+  lastSavedBreaker.delete(name);
   db.prepare(
     `INSERT OR REPLACE INTO domain_circuit_breakers (name, state, failure_count, last_failure_time, options)
      VALUES (?, ?, ?, ?, ?)`
@@ -568,8 +586,9 @@ export function saveCircuitBreakerState(name: string, cbState: CircuitBreakerSta
     cbState.state,
     cbState.failureCount,
     cbState.lastFailureTime,
-    cbState.options ? JSON.stringify(cbState.options) : null
+    options
   );
+  lastSavedBreaker.set(name, fingerprint);
 }
 
 /**
@@ -618,6 +637,7 @@ export function loadAllCircuitBreakerStates() {
  */
 export function deleteCircuitBreakerState(name: string) {
   const db = getDbInstance();
+  lastSavedBreaker.delete(name);
   db.prepare("DELETE FROM domain_circuit_breakers WHERE name = ?").run(name);
 }
 
@@ -626,5 +646,6 @@ export function deleteCircuitBreakerState(name: string) {
  */
 export function deleteAllCircuitBreakerStates() {
   const db = getDbInstance();
+  lastSavedBreaker.clear();
   db.prepare("DELETE FROM domain_circuit_breakers").run();
 }

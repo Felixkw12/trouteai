@@ -1,8 +1,10 @@
 "use client";
 
+import { PagePrimary } from "@/shared/components/layouts/PageHeadContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/shared/components";
+import { Stat, StatGrid } from "@/shared/components/easy";
 import { confirmDialog, promptDialog } from "@/shared/components/ConfirmDialog";
 import { useNotificationStore } from "@/store/notificationStore";
 import useEmailPrivacyStore from "@/store/emailPrivacyStore";
@@ -68,16 +70,7 @@ function StatCard({
   // Only warning/error carry color; a "good" value stays neutral text.
   const color =
     tone === "amber" ? "text-warning" : tone === "red" ? "text-error" : "text-text-main";
-  return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <div className="text-xs font-medium text-text-muted truncate" title={label}>
-        {label}
-      </div>
-      <div className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${color}`}>
-        {value}
-      </div>
-    </div>
-  );
+  return <Stat label={label} value={value} tone={tone === "amber" ? "warn" : tone === "red" ? "err" : "neutral"} />;
 }
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -432,37 +425,31 @@ export default function QuotaSharePageClient() {
 
       {/* Header */}
       <div className="flex items-start justify-between flex-wrap gap-3">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-text-main flex items-center gap-2">
-            <span className="material-symbols-outlined text-[20px] text-text-muted">pie_chart</span>
-            {t("title")}
-          </h1>
-          <p className="text-sm text-text-muted mt-0.5">{t("description")}</p>
-        </div>
-        <div className="flex items-center gap-2">
+        <p className="text-sm text-text-muted">{t("description")}</p>
+        <PagePrimary>
           <Button variant="primary" size="sm" onClick={() => setCreateOpen(true)}>
             <span className="material-symbols-outlined text-[14px] mr-1">add</span>
             {t("newPool")}
           </Button>
-        </div>
+        </PagePrimary>
       </div>
 
       {/* Beta banner — scoped to this page only */}
-      <div className="flex items-center gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-xs text-text-main">
-        <span className="material-symbols-outlined text-[16px] text-warning shrink-0">science</span>
+      <div className="flex items-start gap-2.5 rounded-card bg-warning-soft px-4 py-3 text-sm text-warning-text">
+        <span className="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">science</span>
         <span className="flex-1">
           <span className="font-semibold">{t("betaTitle")}</span> — {t("betaText")}
         </span>
       </div>
 
       {/* Group bar */}
-      <div className="flex items-center gap-2 flex-wrap rounded-card border border-border bg-surface px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-card bg-surface px-3 py-2 shadow-[var(--shadow-1)]">
         <span className="text-xs font-medium text-text-muted shrink-0">{t("groupLabel")}</span>
         <select
           value={selectedGroupId}
           onChange={(e) => setSelectedGroupId(e.target.value)}
           title={t("groupSelectHint")}
-          className="px-2 py-1 rounded-control border border-border bg-surface text-sm text-text-main min-w-[120px]"
+          className="min-h-[var(--tap)] min-w-[120px] rounded-control border border-border-strong bg-surface px-3 text-sm text-text-main"
         >
           <option value="all">{t("allGroups")}</option>
           {groups.map((g) => (
@@ -486,13 +473,13 @@ export default function QuotaSharePageClient() {
               }}
               placeholder={t("groupNamePrompt")}
               autoFocus
-              className="px-2 py-1 rounded border border-border bg-bg-base text-sm w-36"
+              className="min-h-[var(--tap)] w-36 rounded-control border border-border-strong bg-surface px-3 text-sm"
             />
             <button
               type="button"
               onClick={() => void handleCreateGroup()}
               disabled={!newGroupInput.trim()}
-              className="text-xs px-2 py-1 rounded-control border border-primary/30 bg-primary/10 text-primary-text hover:bg-primary/20 transition-colors disabled:opacity-40"
+              className="min-h-[var(--tap)] cursor-pointer rounded-control border border-primary/30 bg-primary-soft px-3 text-xs text-primary-text transition-colors hover:bg-primary/20 disabled:opacity-40"
             >
               {t("newGroup")}
             </button>
@@ -502,7 +489,7 @@ export default function QuotaSharePageClient() {
                 setShowNewGroupInput(false);
                 setNewGroupInput("");
               }}
-              className="text-xs px-2 py-1 rounded border border-border text-text-muted hover:text-text-main transition-colors"
+              className="min-h-[var(--tap)] cursor-pointer rounded-control border border-border-strong px-3 text-xs text-text-muted transition-colors hover:text-text-main"
             >
               {t("cancel")}
             </button>
@@ -511,7 +498,7 @@ export default function QuotaSharePageClient() {
           <button
             type="button"
             onClick={() => setShowNewGroupInput(true)}
-            className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors"
+            className="flex min-h-[var(--tap)] cursor-pointer items-center gap-1 px-2 text-xs text-text-muted transition-colors hover:text-text-main"
           >
             <span className="material-symbols-outlined text-[14px]">add</span>
             {t("newGroup")}
@@ -522,7 +509,7 @@ export default function QuotaSharePageClient() {
             type="button"
             onClick={() => void handleRenameGroup()}
             disabled={renaming}
-            className="flex items-center gap-1 text-xs text-text-muted hover:text-text-main transition-colors ml-1 disabled:opacity-40"
+            className="flex min-h-[var(--tap)] cursor-pointer items-center gap-1 px-2 text-xs text-text-muted transition-colors hover:text-text-main disabled:opacity-40"
           >
             <span className="material-symbols-outlined text-[14px]">edit</span>
             {t("renameGroup")}
@@ -532,7 +519,7 @@ export default function QuotaSharePageClient() {
           <button
             type="button"
             onClick={() => void handleDeleteGroup()}
-            className="flex items-center gap-1 text-xs text-text-muted hover:text-error transition-colors"
+            className="flex min-h-[var(--tap)] cursor-pointer items-center gap-1 px-2 text-xs text-text-muted transition-colors hover:text-error"
           >
             <span className="material-symbols-outlined text-[14px]">delete</span>
             {t("deleteGroup")}
@@ -552,7 +539,7 @@ export default function QuotaSharePageClient() {
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <StatGrid>
         <StatCard label={t("kpiActivePools")} value={String(stats.activePools)} />
         <StatCard label={t("kpiKeysAllocated")} value={String(stats.keysAllocated)} />
         <StatCard
@@ -565,7 +552,7 @@ export default function QuotaSharePageClient() {
           value={String(stats.borrowingNow)}
           tone={stats.borrowingNow > 0 ? "amber" : undefined}
         />
-      </div>
+      </StatGrid>
 
       {/* Pool list */}
       {loading ? (
@@ -573,7 +560,7 @@ export default function QuotaSharePageClient() {
           {t("loading")}
         </div>
       ) : pools.length === 0 ? (
-        <div className="rounded-xl border border-border bg-surface py-16 text-center">
+        <div className="rounded-card bg-surface py-12 text-center shadow-[var(--shadow-1)]">
           <span className="material-symbols-outlined text-[64px] opacity-15">pie_chart</span>
           <h3 className="mt-3 text-base font-semibold text-text-main">{t("emptyTitle")}</h3>
           <p className="mt-1 text-sm text-text-muted max-w-md mx-auto">{t("emptyDescription")}</p>

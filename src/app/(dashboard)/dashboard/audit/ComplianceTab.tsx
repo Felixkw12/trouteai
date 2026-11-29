@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Card, EmptyState } from "@/shared/components";
+import { ScrollX } from "@/shared/components/easy";
 
 type AuditEntry = {
   id: number;
@@ -165,8 +166,7 @@ export default function ComplianceTab() {
       <Card className="p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight text-text-main">{t("title")}</h2>
-            <p className="mt-1 text-sm text-text-muted">{t("description")}</p>
+            <p className="text-sm text-text-muted">{t("description")}</p>
             <p className="mt-2 text-xs text-text-muted">
               {t("showing", { count: visibleEntries.length, total: totalCount })}
             </p>
@@ -322,75 +322,117 @@ export default function ComplianceTab() {
         </div>
       )}
 
-      <Card className="overflow-hidden">
+      <Card className="overflow-hidden p-0">
         {loading ? (
           <div className="p-8 text-center text-sm text-text-muted">{t("loading")}</div>
         ) : visibleEntries.length === 0 ? (
           <EmptyState icon="policy" title={t("noEvents")} />
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[1040px] text-left text-sm">
-              <thead className="border-b border-border bg-surface-2/50 text-xs text-text-muted">
-                <tr>
-                  <th className="px-4 py-3 font-medium">{t("timestamp")}</th>
-                  <th className="px-4 py-3 font-medium">{t("eventType")}</th>
-                  <th className="px-4 py-3 font-medium">{t("severity")}</th>
-                  <th className="px-4 py-3 font-medium">{t("sourceIp")}</th>
-                  <th className="px-4 py-3 font-medium">{t("userOrKey")}</th>
-                  <th className="px-4 py-3 font-medium">{t("action")}</th>
-                  <th className="px-4 py-3 font-medium">{t("result")}</th>
-                  <th className="px-4 py-3 text-right font-medium">{t("details")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {visibleEntries.map((entry) => {
-                  const entrySeverity = getSeverity(entry);
-                  return (
-                    <tr key={entry.id} className="transition-colors hover:bg-surface-2/50">
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-text-muted">
-                        {formatLocalDate(entry.timestamp)}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className="inline-block rounded-control border border-border bg-surface-2 px-2 py-1 text-xs font-medium text-text-main">
-                          {t.has(`eventTypes.${entry.action}`)
-                            ? t(`eventTypes.${entry.action}`)
-                            : entry.action}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`inline-flex rounded-full border px-2 py-1 text-xs font-medium ${severityClass(entrySeverity)}`}
-                        >
-                          {t(entrySeverity)}
-                        </span>
-                      </td>
-                      <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-text-muted">
-                        {entry.ip_address || entry.ip || t("notAvailable")}
-                      </td>
-                      <td className="px-4 py-3 text-text-main">{entry.actor || t("system")}</td>
-                      <td
-                        className="max-w-[220px] truncate px-4 py-3 text-text-muted"
-                        title={entry.target || entry.resourceType || undefined}
+          <>
+            <div className="sm:hidden [&>*+*]:border-t [&>*+*]:border-border" data-easy="loglist">
+              {visibleEntries.map((entry) => {
+                const entrySeverity = getSeverity(entry);
+                const detail = [
+                  entry.ip_address || entry.ip,
+                  entry.actor || t("system"),
+                  entry.target || entry.resourceType,
+                  entry.status,
+                ]
+                  .filter(Boolean)
+                  .join(" · ");
+                return (
+                  <div key={entry.id} data-easy="row" className="px-4 py-3">
+                    <div className="flex items-start gap-2">
+                      <span className="min-w-0 flex-1 break-words text-[13.5px] font-[550] text-text-main">
+                        {t.has(`eventTypes.${entry.action}`)
+                          ? t(`eventTypes.${entry.action}`)
+                          : entry.action}
+                      </span>
+                      <span
+                        className={`inline-flex shrink-0 rounded-full border px-2 py-0.5 text-xs font-medium ${severityClass(entrySeverity)}`}
                       >
-                        {entry.target || entry.resourceType || t("notAvailable")}
-                      </td>
-                      <td className="px-4 py-3 text-text-muted">
-                        {entry.status || t("notAvailable")}
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <button
-                          onClick={() => setSelectedEntry(entry)}
-                          className="whitespace-nowrap rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
+                        {t(entrySeverity)}
+                      </span>
+                    </div>
+                    <p className="mt-0.5 font-mono text-[11.5px] text-text-muted">
+                      {formatLocalDate(entry.timestamp)}
+                    </p>
+                    <p className="mt-0.5 break-words text-[12.5px] text-text-muted">{detail}</p>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEntry(entry)}
+                      className="mt-2 min-h-11 cursor-pointer rounded-control border border-border-strong bg-surface px-3.5 text-xs font-semibold text-text-main hover:bg-surface-2"
+                    >
+                      {t("viewDetails")}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <ScrollX className="hidden sm:block">
+              <table className="w-full min-w-[1040px] text-left text-sm">
+                <thead className="border-b border-border bg-surface-2/50 text-xs text-text-muted">
+                  <tr>
+                    <th className="px-4 py-3 font-medium">{t("timestamp")}</th>
+                    <th className="px-4 py-3 font-medium">{t("eventType")}</th>
+                    <th className="px-4 py-3 font-medium">{t("severity")}</th>
+                    <th className="px-4 py-3 font-medium">{t("sourceIp")}</th>
+                    <th className="px-4 py-3 font-medium">{t("userOrKey")}</th>
+                    <th className="px-4 py-3 font-medium">{t("action")}</th>
+                    <th className="px-4 py-3 font-medium">{t("result")}</th>
+                    <th className="px-4 py-3 text-right font-medium">{t("details")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {visibleEntries.map((entry) => {
+                    const entrySeverity = getSeverity(entry);
+                    return (
+                      <tr key={entry.id} className="transition-colors hover:bg-surface-2/50">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-text-muted">
+                          {formatLocalDate(entry.timestamp)}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className="inline-block rounded-control border border-border bg-surface-2 px-2 py-1 text-xs font-medium text-text-main">
+                            {t.has(`eventTypes.${entry.action}`)
+                              ? t(`eventTypes.${entry.action}`)
+                              : entry.action}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full border px-2 py-1 text-xs font-medium ${severityClass(entrySeverity)}`}
+                          >
+                            {t(entrySeverity)}
+                          </span>
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-xs text-text-muted">
+                          {entry.ip_address || entry.ip || t("notAvailable")}
+                        </td>
+                        <td className="px-4 py-3 text-text-main">{entry.actor || t("system")}</td>
+                        <td
+                          className="max-w-[220px] truncate px-4 py-3 text-text-muted"
+                          title={entry.target || entry.resourceType || undefined}
                         >
-                          {t("viewDetails")}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                          {entry.target || entry.resourceType || t("notAvailable")}
+                        </td>
+                        <td className="px-4 py-3 text-text-muted">
+                          {entry.status || t("notAvailable")}
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <button
+                            onClick={() => setSelectedEntry(entry)}
+                            className="whitespace-nowrap rounded-control border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-main transition-colors hover:bg-surface-2"
+                          >
+                            {t("viewDetails")}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </ScrollX>
+          </>
         )}
       </Card>
 

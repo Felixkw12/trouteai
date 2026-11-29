@@ -36,7 +36,7 @@ export function ServiceKindTabs({ kinds, activeKind, onSelect, className }: Serv
   if (kinds.length <= 1) return null;
 
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
+    <div className={cn("flex max-w-full flex-nowrap gap-2 overflow-x-auto overscroll-x-contain", className)}>
       {kinds.map((kind) => {
         const isActive = kind === activeKind;
         const label = t(`kinds.${kind}`);
@@ -48,7 +48,7 @@ export function ServiceKindTabs({ kinds, activeKind, onSelect, className }: Serv
             onClick={() => onSelect(kind)}
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+              "inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap px-3.5 py-1.5 rounded-full border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
               isActive
                 ? "bg-primary/10 text-primary-text border-primary/30"
                 : "bg-surface border-border text-text-muted hover:text-text-main hover:bg-surface-2"

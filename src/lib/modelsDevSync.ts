@@ -253,8 +253,13 @@ export function clearModelsDevPricing(): void {
  * Ensure the model_capabilities table exists.
  * Call this before any capability operations.
  */
+// The table is made once for each database: running its CREATE statement again for every chat
+// request cost more than the lookup it guards.
+const capabilitiesTableMade = new WeakSet<object>();
+
 export function ensureCapabilitiesTable(): void {
   const db = getDbInstance();
+  if (capabilitiesTableMade.has(db)) return;
   db.exec(`
     CREATE TABLE IF NOT EXISTS model_capabilities (
       provider TEXT NOT NULL,
@@ -280,6 +285,7 @@ export function ensureCapabilitiesTable(): void {
       PRIMARY KEY (provider, model_id)
     )
   `);
+  capabilitiesTableMade.add(db);
 }
 
 /**
@@ -370,7 +376,11 @@ export function getSyncedCapability(
     return null;
   }
 
-  // Cold path: hit SQLite. Prepare the statement once, reuse for every alias.
+  // Cold path: the first lookup reads the whole table once and keeps it, as a sync does, so the
+  // lookups of every later request (a few dozen each) never reach SQLite.
+  getSyncedCapabilities();
+  if (cachedCapabilitiesLoadedAll) return getSyncedCapability(provider, modelId);
+
   const db = getDbInstance();
   ensureCapabilitiesTable();
   const stmt = db.prepare(

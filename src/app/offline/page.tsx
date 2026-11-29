@@ -1,7 +1,6 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import Link from "next/link";
 
 function subscribeToOnline(callback: () => void) {
   window.addEventListener("online", callback);
@@ -44,19 +43,13 @@ export default function OfflinePage() {
           <span>{isOnline ? "Connection restored" : "Offline mode detected"}</span>
         </div>
 
-        <div className="mt-8 flex flex-col sm:flex-row gap-3">
+        <div className="mt-8 flex justify-center">
           <button
             onClick={() => window.location.reload()}
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg text-white text-sm font-semibold bg-primary hover:bg-primary-hover transition-all duration-200 motion-reduce:transition-none"
+            className="btn-lift btn-lift-primary inline-flex min-h-11 items-center justify-center rounded-control bg-primary px-6 text-[13px] font-semibold text-on-primary hover:bg-primary-hover"
           >
-            Retry Connection
+            Try again
           </button>
-          <Link
-            href="/dashboard/health"
-            className="inline-flex items-center justify-center px-6 py-3 rounded-lg text-sm font-semibold border border-border hover:bg-bg-alt transition-colors duration-200 motion-reduce:transition-none"
-          >
-            Open Status Page
-          </Link>
         </div>
       </section>
     </main>

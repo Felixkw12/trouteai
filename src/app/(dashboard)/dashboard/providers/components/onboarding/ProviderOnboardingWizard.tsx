@@ -15,6 +15,7 @@ import {
   OAuthModal,
 } from "@/shared/components";
 import ProviderIcon from "@/shared/components/ProviderIcon";
+import { usePageHead } from "@/shared/components/layouts/PageHeadContext";
 
 import { POPULAR_PROVIDER_DESCRIPTIONS } from "../../featuredProviders";
 import {
@@ -441,6 +442,7 @@ export default function ProviderOnboardingWizard() {
   const t = useTranslations("providers");
   const text = (key: string, fallback: string, values?: Record<string, unknown>) =>
     providerText(t, key, fallback, values);
+  usePageHead({ title: text("onboardingAddProviderTitle", "Add an account") });
   const defaultConnectionName = (provider: string) =>
     text("onboardingDefaultConnectionName", "{provider} Primary", { provider });
   const apiKeyOptions = useMemo(
@@ -726,11 +728,7 @@ export default function ProviderOnboardingWizard() {
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
       <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-        <div>
-          <h1 className="text-xl font-semibold tracking-tight text-text-main">
-            {text("onboardingAddProviderTitle", "Add a provider")}
-          </h1>
-        </div>
+        <span />
         <Button
           variant="ghost"
           onClick={() => router.push("/dashboard/providers")}

@@ -8,7 +8,8 @@
  */
 
 import { useState, useEffect } from "react";
-import { Card, Button } from "@/shared/components";
+import { Button } from "@/shared/components";
+import { Rows, GroupHead, StatePill } from "@/shared/components/easy";
 import { confirmDialog } from "@/shared/components/ConfirmDialog";
 import { useTranslations } from "next-intl";
 
@@ -93,63 +94,50 @@ export default function SessionInfoCard() {
 
   if (loading) {
     return (
-      <Card>
-        <div className="animate-pulse h-32 bg-surface-2 rounded-lg" />
-      </Card>
+      <section>
+        <GroupHead title={t("session")} />
+        <Rows>
+          <div className="h-32 animate-pulse bg-surface-2" />
+        </Rows>
+      </section>
     );
   }
 
+  const info = (label: string, value: React.ReactNode, mono = false) => (
+    <div data-easy="row" className="flex min-h-12 items-center justify-between gap-3 px-4 py-2">
+      <span className="text-[13.5px] font-[550] text-text-main">{label}</span>
+      <span
+        className={`min-w-0 break-words text-end text-[12.5px] text-text-muted ${mono ? "font-mono" : ""}`}
+      >
+        {value}
+      </span>
+    </div>
+  );
+
   return (
-    <Card>
-      <div className="flex items-center gap-3 mb-4">
-        <div className="p-2 rounded-control border border-border bg-surface-2 text-text-muted">
-          <span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-            person
-          </span>
-        </div>
-        <h3 className="text-sm font-semibold text-text-main">{t("session")}</h3>
-      </div>
-
-      <div className="flex flex-col gap-3" role="list" aria-label={t("sessionDetailsAria")}>
-        <div className="flex justify-between items-center text-sm" role="listitem">
-          <span className="text-text-muted">{t("status")}</span>
-          <span className="flex items-center gap-1.5">
-            <span
-              className={`w-2 h-2 rounded-full ${session?.authenticated ? "bg-success" : "bg-warning"}`}
-              aria-hidden="true"
-            />
+    <section>
+      <GroupHead title={t("session")} />
+      <Rows>
+        {info(
+          t("status"),
+          <StatePill kind={session?.authenticated ? "ok" : "warn"}>
             {session?.authenticated ? t("authenticated") : t("guest")}
-          </span>
-        </div>
-
-        {session?.loginTime && (
-          <div className="flex justify-between items-center text-sm" role="listitem">
-            <span className="text-text-muted">{t("loginTime")}</span>
-            <span className="font-mono text-xs">{session.loginTime}</span>
-          </div>
+          </StatePill>
         )}
-
-        <div className="flex justify-between items-center text-sm" role="listitem">
-          <span className="text-text-muted">{t("sessionAge")}</span>
-          <span className="font-mono text-xs">{session?.sessionAge}</span>
-        </div>
-
-        <div className="flex justify-between items-center text-sm" role="listitem">
-          <span className="text-text-muted">{t("browser")}</span>
-          <span className="font-mono text-xs truncate max-w-[200px]">{session?.userAgent}</span>
-        </div>
-      </div>
-
-      <div className="flex gap-3 mt-4 pt-4 border-t border-border/50">
-        <Button variant="secondary" onClick={handleClearStorage}>
-          {t("clearLocalData")}
-        </Button>
-        {session?.authenticated && (
-          <Button variant="danger" onClick={handleLogout}>
-            {t("logout")}
+        {session?.loginTime && info(t("loginTime"), session.loginTime, true)}
+        {info(t("sessionAge"), session?.sessionAge, true)}
+        {info(t("browser"), session?.userAgent, true)}
+        <div data-easy="row" className="flex flex-wrap gap-3 px-4 py-3">
+          <Button variant="secondary" onClick={handleClearStorage}>
+            {t("clearLocalData")}
           </Button>
-        )}
-      </div>
-    </Card>
+          {session?.authenticated && (
+            <Button variant="danger" onClick={handleLogout}>
+              {t("logout")}
+            </Button>
+          )}
+        </div>
+      </Rows>
+    </section>
   );
 }

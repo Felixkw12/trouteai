@@ -665,6 +665,7 @@ async function resolveModelByProviderInference(modelId: string, extendedContext:
       model: modelId,
       errorType: "ambiguous_model",
       errorMessage: message,
+      noConnectedCandidate: activeCandidates.length === 0,
       candidateProviders: candidatesToUse,
       candidateAliases: aliasesForHint,
     };
