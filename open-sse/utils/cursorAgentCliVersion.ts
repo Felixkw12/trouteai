@@ -9,6 +9,7 @@
 
 import { existsSync, lstatSync, readdirSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import { join } from "node:path";
 
 /**
@@ -70,7 +71,7 @@ function versionFromShim(shimPath: string): string | null {
 }
 
 function defaultVersionsDir(home: string): string {
-  if (process.platform === "win32") {
+  if (runtimePlatform() === "win32") {
     const localAppData = process.env.LOCALAPPDATA || join(home, "AppData", "Local");
     return join(localAppData, "cursor-agent", "versions");
   }

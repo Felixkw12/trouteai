@@ -1,6 +1,7 @@
 import { execFileSync, execSync } from "child_process";
 import { existsSync, readFileSync } from "fs";
 import os from "os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 
 /**
  * Module-level cache: on Windows, execSync("hostname") spawns
@@ -32,7 +33,7 @@ function getMachineIdRaw(): string {
 
   // Strategy 1: Windows — REG.exe query for MachineGuid
   try {
-    if (process.platform !== "win32") {
+    if (runtimePlatform() !== "win32") {
       throw new Error("Not Windows");
     }
     const sysRoot = process.env.SystemRoot || process.env.windir || "C:\\Windows";
@@ -58,7 +59,7 @@ function getMachineIdRaw(): string {
 
   // Strategy 2: macOS — ioreg IOPlatformUUID
   try {
-    if (process.platform !== "darwin") {
+    if (runtimePlatform() !== "darwin") {
       throw new Error("Not macOS");
     }
     const output = execSync("ioreg -rd1 -c IOPlatformExpertDevice", {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import { requireManagementAuth } from "@/lib/api/requireManagementAuth";
 import { createErrorResponse } from "@/lib/api/errorResponse";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
   setTimeout(() => {
     // On Windows a signal sent to oneself ends the process at once, without the drain and
     // without the restart code, so the stop handler is called in the process instead.
-    if (process.platform === "win32") process.emit("SIGTERM", "SIGTERM");
+    if (runtimePlatform() === "win32") process.emit("SIGTERM", "SIGTERM");
     else process.kill(process.pid, "SIGTERM");
   }, 500);
 

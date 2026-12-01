@@ -13,6 +13,7 @@ import { writeFile, readFile } from "fs/promises";
 import { rmSync } from "fs";
 import { join } from "path";
 import { tmpdir } from "os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import { randomUUID, createHash } from "crypto";
 import { logger } from "../../../open-sse/utils/logger.ts";
 import type { PluginManifestWithDefaults, Permission } from "./manifest";
@@ -389,7 +390,7 @@ function getFilteredEnv(permissions: Permission[]): Record<string, string> {
   // running any script, because its CSPRNG lives under %SystemRoot%. Without these
   // the child dies instantly, every hook times out, and — hooks being fail-open —
   // plugins silently stop applying. They carry no secrets.
-  const platformKeys = process.platform === "win32" ? ["SystemRoot", "windir"] : [];
+  const platformKeys = runtimePlatform() === "win32" ? ["SystemRoot", "windir"] : [];
   const safeKeys = ["PATH", "HOME", "USER", "LANG", "LC_ALL", "NODE_ENV", ...platformKeys];
   const extendedSafeKeys = [...safeKeys, "PORT", "HOSTNAME", "TZ", "TMPDIR"];
   const allowedKeys = permissions.includes("env") ? extendedSafeKeys : safeKeys;

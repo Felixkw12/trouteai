@@ -1,6 +1,7 @@
 import path from "path";
 import os from "os";
 import fs from "fs";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 
 export const APP_NAME = "trouteai";
 
@@ -47,7 +48,7 @@ export function getDefaultDataDir() {
     }
   }
 
-  if (process.platform === "win32") {
+  if (runtimePlatform() === "win32") {
     const appData = process.env.APPDATA || path.join(homeDir, "AppData", "Roaming");
     return path.join(appData, APP_NAME);
   }
@@ -114,7 +115,7 @@ export function isSamePath(a: string | null | undefined, b: string | null | unde
   const normalizedA = path.resolve(a);
   const normalizedB = path.resolve(b);
 
-  if (process.platform === "win32") {
+  if (runtimePlatform() === "win32") {
     return normalizedA.toLowerCase() === normalizedB.toLowerCase();
   }
 

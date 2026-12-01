@@ -1,4 +1,5 @@
 import { CURSOR_CONFIG } from "../constants/oauth";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import { getCursorUserAgent } from "@trouteai/open-sse/config/providerHeaderProfiles.ts";
 
 /**
@@ -69,7 +70,7 @@ export class CursorService {
    */
   detectOS() {
     if (typeof process !== "undefined") {
-      const platform = process.platform;
+      const platform = runtimePlatform();
       if (platform === "win32") return "windows";
       if (platform === "darwin") return "macos";
       return "linux";

@@ -29,6 +29,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import fs from "node:fs";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 
@@ -158,7 +159,7 @@ export class DevinCliExecutor extends BaseExecutor {
           stdio: ["pipe", "pipe", "pipe"],
           windowsHide: true,
           // On Windows, devin.exe may need shell resolution
-          shell: process.platform === "win32",
+          shell: runtimePlatform() === "win32",
         });
 
         let spawnError: Error | null = null;

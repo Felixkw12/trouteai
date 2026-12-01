@@ -30,10 +30,16 @@ export function carriesForwardingHeader(headers: HeaderReader): boolean {
   });
 }
 
-/** Constant-time comparison with the secret in the data folder; false when it is missing. */
-export function matchesCliTokenSecret(provided: string | null | undefined): boolean {
+/**
+ * Constant-time comparison with the secret in the data folder; false when it is missing.
+ * `system` is for tests (scripts/dev/private-file.mjs); left out, the running system's is used.
+ */
+export function matchesCliTokenSecret(
+  provided: string | null | undefined,
+  system: { platform?: string; uid?: number | null } = {}
+): boolean {
   if (isCliTokenDisabled() || typeof provided !== "string" || provided === "") return false;
-  const secret = readCliToken(resolveDataDir());
+  const secret = readCliToken(resolveDataDir(), system);
   if (!secret) return false;
   // Hash both sides first so the comparison takes the same time whatever the lengths are.
   const expected = createHash("sha256").update(secret).digest();

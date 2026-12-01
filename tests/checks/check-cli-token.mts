@@ -197,6 +197,63 @@ check(
   routeForwarded.every((ok) => !ok)
 );
 
+// ── Windows and the mode bits (scripts/dev/private-file.mjs) ────────────────
+// Node on Windows reports every file as mode 666, so the same file is judged under each platform:
+// with mode 666 only Windows accepts it, with mode 600 every system does, a wrong token never.
+{
+  const { matchesCliTokenSecret } = await import("../../src/lib/cliToken.ts");
+  const { privateFileProblem } = await import("../../scripts/dev/private-file.mjs");
+  const platforms = ["win32", "linux", "darwin"];
+  const wrong = "0".repeat(64);
+  if (posix) {
+    fs.chmodSync(file, 0o666);
+    for (const platform of platforms) {
+      const ok = platform === "win32";
+      check(
+        `mode 666 on ${platform}: the token is ${ok ? "accepted" : "refused"}`,
+        (readCliToken(dataDir, { platform }) === secret) === ok &&
+          matchesCliTokenSecret(secret, { platform }) === ok
+      );
+      check(
+        `mode 666 on ${platform}: a wrong token is refused`,
+        !matchesCliTokenSecret(wrong, { platform })
+      );
+    }
+    warnings.length = 0;
+    check(
+      "mode 666 on win32: the server keeps the token at start",
+      ensureCliTokenFile(dataDir, { warn: quiet, platform: "win32" }) === secret &&
+        warnings.length === 0
+    );
+    fs.chmodSync(file, 0o600);
+  } else {
+    console.log("SKIP  mode 666 (chmod sets no POSIX modes on Windows)");
+  }
+  for (const platform of platforms) {
+    check(
+      `mode 600 on ${platform}: the token is accepted`,
+      readCliToken(dataDir, { platform }) === secret && matchesCliTokenSecret(secret, { platform })
+    );
+    check(
+      `mode 600 on ${platform}: a wrong token is refused`,
+      !matchesCliTokenSecret(wrong, { platform })
+    );
+  }
+  const stat = fs.lstatSync(file);
+  check(
+    "another user's file is refused on linux, accepted on win32",
+    privateFileProblem(stat, { platform: "linux", uid: stat.uid + 1 }) ===
+      "belongs to another user" &&
+      privateFileProblem(stat, { platform: "win32", uid: stat.uid + 1 }) === null
+  );
+  check(
+    "a folder in the token's place is refused on every system",
+    platforms.every(
+      (platform) => privateFileProblem(fs.lstatSync(dataDir), { platform }) === "is not a plain file"
+    )
+  );
+}
+
 // ── The switch ──────────────────────────────────────────────────────────────
 process.env.TROUTEAI_DISABLE_CLI_TOKEN = "true";
 check(

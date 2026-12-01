@@ -3,6 +3,34 @@
 What changed in each TRouteAI release. Update with `trouteai update`; on a hosting panel,
 deploy again.
 
+## 1.1.2 (2026-12-01): the command token works on Windows
+
+### Fixed in this release
+
+- **Hoprig's set-up and `trouteai key create` work on Windows.** Both show the gateway that they
+  run on the same computer with the command token, the secret in the `cli-token` file of the data
+  folder. On Windows the gateway refused that token every time (HTTP 401), so Hoprig's set-up
+  stopped with "did not let Hoprig look at its keys" and `trouteai key create` made no key. The
+  gateway uses the token file only when no other user can read it. On Windows the file's mode bits
+  say nothing about that (Node reports every file there as readable by everyone), so that test was
+  meant to be skipped there, but the release build had answered "which system is this?" on the
+  computer that built it, a Linux one, and the test ran on Windows too. The gateway now asks when
+  it reads the file. On Linux and macOS the rule stays: a token file that other users can read is
+  still refused and replaced. On Windows the file is protected by the access list of its folder,
+  which by default is in your own user profile. The server's own rule for the data folder had the
+  same fault (on Windows it skipped `%APPDATA%\trouteai`); the start scripts always hand it the
+  folder, so it did not show, and it now gives the same folder as the `trouteai` command.
+- **Other places the build had answered for Linux now ask too.** On Windows a restart from the
+  dashboard restarts the gateway instead of ending it, plugins start (they need `SystemRoot` and
+  `windir`, which they were not given), cursor-agent's installed version is read from its Windows
+  folder, and the machine id is read from Windows, so the id part of keys made from now on changes
+  once (keys made before keep working). On macOS Cursor's auto-import tries each of its known
+  places, and the machine id is read from the system there too, so the id part of keys made from
+  now on changes once on macOS as well (keys made before keep working).
+- **A request the token counter could not count is now in the log.** When the database stayed
+  locked longer than its wait, the per-key token counter dropped that request's tokens without a
+  word; it now writes one line, `Failed to save token-limit usage: …`, without the key.
+
 ## 1.1.1 (2026-12-01): usage is no longer lost when two processes write at once
 
 ### Fixed in this release

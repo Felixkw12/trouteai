@@ -51,7 +51,8 @@ for s in "$@"; do
       check-new-conversations.mts check-high-load.mts check-key-priority.mts \
       check-response-ids.mts check-externals.mts check-accounts-summary.mts \
       check-menu-places.mts check-home-connect.mts check-no-link-folds.mts check-theme-button.mts \
-      check-easy-tokens.mts check-manage-routes.mts check-cache-truth.mts check-ready-route.mts check-cache-warm.mts check-db-reuse.mts check-db-reads.mts check-cluster-records.mts ;;
+      check-easy-tokens.mts check-manage-routes.mts check-cache-truth.mts check-ready-route.mts check-cache-warm.mts check-db-reuse.mts check-db-reads.mts check-cluster-records.mts \
+      check-built-platform.mts check-counter-log.mts ;;
     *) echo "unknown suite: $s (smoke, context, quota, status, answers, models, fit, restart, idle, load, speed, checks)"; exit 2 ;;
   esac
 done

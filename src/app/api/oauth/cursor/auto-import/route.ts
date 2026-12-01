@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { access, constants, readFile } from "fs/promises";
 import { homedir } from "os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import { join } from "path";
 import { execFile } from "child_process";
 import { promisify } from "util";
@@ -206,7 +207,7 @@ async function tryIdeAuth(): Promise<{
   source?: string;
   error?: string;
 }> {
-  const platform = process.platform;
+  const platform = runtimePlatform();
   const candidates = cursorDbCandidatePaths(platform, {
     home: homedir(),
     appdata: process.env.APPDATA,

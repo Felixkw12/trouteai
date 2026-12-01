@@ -26,6 +26,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 import os from "node:os";
+import { runtimePlatform } from "@/shared/utils/runtimePlatform";
 import fs from "node:fs";
 import { BaseExecutor, type ExecuteInput, type ProviderCredentials } from "./base.ts";
 import { buildErrorBody, errorResponse, sanitizeErrorMessage } from "../utils/error.ts";
@@ -226,7 +227,7 @@ export function buildAuggieSpawnOptions(stdio: ["pipe", "pipe", "pipe"]): {
   return {
     env: process.env,
     stdio,
-    shell: process.platform === "win32",
+    shell: runtimePlatform() === "win32",
   };
 }
 

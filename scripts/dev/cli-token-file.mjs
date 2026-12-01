@@ -2,6 +2,8 @@ import { randomBytes } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { privateFileProblem } from "./private-file.mjs";
+
 /**
  * The command token: a random secret in the data folder that proves a call to the management
  * API comes from the `trouteai` command of the person who runs this TRouteAI (`trouteai key create`).
@@ -9,30 +11,24 @@ import path from "node:path";
  * on the same computer cannot use it. The server creates it at start when it is missing; the
  * command reads it from the same data folder.
  *
- * Windows: the mode bits below are not a permission system there. Node maps them to the
- * read-only flag only, and who may read the file is decided by the folder's access list. The
- * default data folder is in the user's own profile, which only that user and administrators can
- * read, so the file is as private as that folder. A DATA_DIR in a shared place must be protected
- * by its own access list. The mode check is skipped on Windows for that reason.
+ * Whether the file can be trusted is decided by the one rule in private-file.mjs (on Windows its
+ * mode bits are no permission system, and the folder's access list protects it).
  */
 export const CLI_TOKEN_FILE = "cli-token";
 
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/;
-const CHECK_MODE = process.platform !== "win32";
 
 export function cliTokenPath(dataDir) {
   return path.join(dataDir, CLI_TOKEN_FILE);
 }
 
-/** Why a file cannot be trusted as the token, or null when it can. */
-function untrustedReason(stat) {
-  if (!stat.isFile()) return "is not a plain file";
-  if (!CHECK_MODE) return null;
-  if ((stat.mode & 0o077) !== 0) return "can be read or changed by other users";
-  if (typeof process.getuid === "function" && stat.uid !== process.getuid()) {
-    return "belongs to another user";
-  }
-  return null;
+
+// Only the values a test passed in, so privateFileProblem uses its own defaults for the rest.
+function withSystem(platform, uid) {
+  const given = {};
+  if (platform !== undefined) given.platform = platform;
+  if (uid !== undefined) given.uid = uid;
+  return given;
 }
 
 function writeNewToken(filePath) {
@@ -53,7 +49,10 @@ function writeNewToken(filePath) {
  * file that others can read, that belongs to another user, or that holds no valid token is
  * replaced by a new one (and one warning line says so). Returns the token.
  */
-export function ensureCliTokenFile(dataDir, { warn = (message) => console.warn(message) } = {}) {
+export function ensureCliTokenFile(
+  dataDir,
+  { warn = (message) => console.warn(message), platform, uid } = {}
+) {
   const filePath = cliTokenPath(dataDir);
   let stat = null;
   try {
@@ -65,7 +64,7 @@ export function ensureCliTokenFile(dataDir, { warn = (message) => console.warn(m
     fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
     return writeNewToken(filePath);
   }
-  let reason = untrustedReason(stat);
+  let reason = privateFileProblem(stat, withSystem(platform, uid));
   if (!reason) {
     try {
       const content = fs.readFileSync(filePath, "utf8").trim();
@@ -80,11 +79,14 @@ export function ensureCliTokenFile(dataDir, { warn = (message) => console.warn(m
   return token;
 }
 
-/** The token, or null when the file is missing, unreadable, readable by others or damaged. */
-export function readCliToken(dataDir) {
+/**
+ * The token, or null when the file is missing, unreadable, readable by others or damaged.
+ * `platform` and `uid` are for tests; left out, the running system's are used.
+ */
+export function readCliToken(dataDir, { platform, uid } = {}) {
   const filePath = cliTokenPath(dataDir);
   try {
-    if (untrustedReason(fs.lstatSync(filePath))) return null;
+    if (privateFileProblem(fs.lstatSync(filePath), withSystem(platform, uid))) return null;
     const content = fs.readFileSync(filePath, "utf8").trim();
     return TOKEN_PATTERN.test(content) ? content : null;
   } catch {

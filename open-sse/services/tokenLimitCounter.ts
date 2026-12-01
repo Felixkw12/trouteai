@@ -337,7 +337,11 @@ export function recordTokenUsage(
             // already rolled back
           }
         }
-        // Swallow — usage recording must never surface to the request path.
+        // Never surfaces to the request path, but a lost count is said (without the key).
+        console.error(
+          "Failed to save token-limit usage:",
+          err instanceof Error ? err.message : String(err)
+        );
       }
     })
     .catch(() => {
