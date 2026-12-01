@@ -590,6 +590,7 @@ export async function handleChatCore({
         errorCode,
         latencyMs: Date.now() - startTime,
         endpoint: endpointPath,
+        requestId: traceId,
       })
     ).catch(() => {});
   };
@@ -4429,6 +4430,7 @@ export async function handleChatCore({
       isCombo,
       comboStrategy,
       endpoint: endpointPath,
+      requestId: traceId,
     });
 
     // Translate response to client's expected format (usually OpenAI)
@@ -4993,6 +4995,7 @@ export async function handleChatCore({
       isCombo,
       comboStrategy,
       endpoint: endpointPath,
+      requestId: traceId,
     });
 
     persistAttemptLogs({

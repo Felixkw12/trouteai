@@ -164,6 +164,11 @@ export function ensureUsageHistoryColumns(db: SqliteDatabase) {
         tokens_output
       )`
     );
+    // Last: when two processes start at once, the one that loses this race skips nothing else.
+    if (!columnNames.has("request_id")) {
+      db.exec("ALTER TABLE usage_history ADD COLUMN request_id TEXT DEFAULT NULL");
+      console.log("[DB] Added usage_history.request_id column");
+    }
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.warn("[DB] Failed to verify usage_history schema:", message);

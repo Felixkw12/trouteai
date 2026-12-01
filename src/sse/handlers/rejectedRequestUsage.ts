@@ -17,6 +17,8 @@
  * Best-effort: both writes swallow their own errors — logging a rejection must
  * never turn into a second failure on the response path.
  */
+import { randomUUID } from "node:crypto";
+
 import { saveCallLog, saveRequestUsage } from "@/lib/usageDb";
 
 export interface RejectedRequestUsageInput {
@@ -103,6 +105,8 @@ export async function recordRejectedRequestUsage(input: RejectedRequestUsageInpu
     latencyMs: duration,
     comboStrategy: comboName || null,
     endpoint: endpoint || "/v1/chat/completions",
+    // One call is one rejected request: two rejected in the same millisecond are two rows.
+    requestId: randomUUID(),
   }).catch(() => {});
 }
 

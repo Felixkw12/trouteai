@@ -19,6 +19,7 @@ export function createNodeSqliteAdapterFromDatabase(
   onClose?: () => void
 ): SqliteAdapter {
   let _isOpen = true;
+  let immediateDepth = 0;
   type NodeSqliteStatement = ReturnType<NodeSqliteDatabaseLike["prepare"]>;
   interface CachedStatement {
     stmt: NodeSqliteStatement;
@@ -127,7 +128,26 @@ export function createNodeSqliteAdapterFromDatabase(
       return (...args: unknown[]) => runSavepoint(fn, ...args);
     },
     immediate(fn: () => void): void {
-      runSavepoint(() => fn());
+      // Outside a transaction a SAVEPOINT begins a DEFERRED one: a read-then-write in it fails at
+      // once with "database is locked" when another process wrote in between (busy_timeout does
+      // not apply to that upgrade). BEGIN IMMEDIATE takes the write lock first and waits for it.
+      if (immediateDepth > 0 || (db as { isTransaction?: boolean }).isTransaction === true) {
+        runSavepoint(() => fn());
+        return;
+      }
+      db.exec("BEGIN IMMEDIATE");
+      immediateDepth++;
+      try {
+        fn();
+        db.exec("COMMIT");
+      } catch (err) {
+        try {
+          db.exec("ROLLBACK");
+        } catch {}
+        throw err;
+      } finally {
+        immediateDepth--;
+      }
     },
     async backup(destination: string): Promise<void> {
       try {

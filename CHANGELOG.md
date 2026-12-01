@@ -3,6 +3,33 @@
 What changed in each TRouteAI release. Update with `trouteai update`; on a hosting panel,
 deploy again.
 
+## 1.1.1 (2026-12-01): usage is no longer lost when two processes write at once
+
+### Fixed in this release
+
+- **Every request is in Usage once, also when two processes share one data folder.** That
+  happens during an update that starts the new gateway before the old one has ended, when the
+  `trouteai` command writes while the server runs, or on a hosting panel that starts two workers.
+  Most of the lost rows failed with `SQLITE_BUSY`: the read-then-write of a usage row gave up
+  at once when another process had just written, instead of waiting its turn. It now takes the
+  write lock first and waits (up to 2 seconds, as every other write does).
+- **Two requests that end in the same millisecond are two rows.** A usage row is now kept apart by
+  the request's own id, so two different requests with the same model and the same token counts
+  are no longer taken for one (the likely cause of the lost rows that showed no error). The same
+  request recorded twice is still one row. Rows written before this release have no id and read as
+  before.
+- **Token limits count every request.** The per-key token counter had the same read-then-write;
+  with several processes some requests were not counted, so a key could go past its limit. It now
+  waits for the lock too. Rejected requests (a provider paused, a combo with no target left) get
+  their own row each.
+- **The password reset of the `trouteai` command waits for the server.** With Bun or the SQLite
+  driver built into Node, the reset could fail at once when the server was writing at that
+  moment; it now waits up to 5 seconds, as it already did with better-sqlite3.
+
+Measured with a new check that starts four processes writing one database at once: before, 142
+of 240 usage rows and 1,365 of 1,680 counted tokens; now 240 of 240 and 1,680 of 1,680. With one
+process nothing else changes: the same answers and limits.
+
 ## 1.1.0 (2026-11-29): a new look, a menu of ten, plain words, true cache figures
 
 This is more than a patch: every page is drawn again and the words are new. Your accounts, combos, keys, password and settings are kept on update, and every old

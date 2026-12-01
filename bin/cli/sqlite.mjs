@@ -196,6 +196,10 @@ export async function resetManagementPassword(
 ) {
   const db = await openSqliteDatabase(dbPath);
   try {
+    // The server may be writing the same file: wait for its lock instead of failing at once
+    // (bun:sqlite and node:sqlite wait 0 ms by default). 5 s is better-sqlite3's own default,
+    // so that driver does not wait less than before.
+    db.pragma("busy_timeout = 5000");
     db.pragma("journal_mode = WAL");
     ensureSettingsSchema(db);
     const hashedPassword = await hashManagementPassword(password);

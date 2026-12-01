@@ -20,6 +20,7 @@ export function buildFailureUsageRecord(opts: {
   errorCode: string | null | undefined;
   latencyMs: number;
   endpoint?: string | null | undefined;
+  requestId?: string;
 }) {
   return {
     provider: opts.provider || "unknown",
@@ -37,5 +38,6 @@ export function buildFailureUsageRecord(opts: {
     serviceTier: opts.effectiveServiceTier,
     comboStrategy: opts.isCombo ? opts.comboStrategy || undefined : undefined,
     endpoint: opts.endpoint || undefined,
+    requestId: opts.requestId,
   };
 }

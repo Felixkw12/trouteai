@@ -610,6 +610,11 @@ export interface UsageEntry {
   /** @deprecated legacy snake_case fallback, read only if `comboStrategy` is unset. */
   combo_strategy?: string | null;
   endpoint?: string | null;
+  /**
+   * The request's own id. Part of the de-dup key below, so two requests that end in the same
+   * millisecond with the same tokens are two rows while one request recorded twice is one.
+   */
+  requestId?: string | null;
 }
 
 /**
@@ -638,11 +643,18 @@ export async function saveRequestUsage(entry: UsageEntry) {
     // than once (e.g. combo routing calling the callback from both the
     // streaming and non-streaming paths for the same underlying request).
     // Keyed on the natural identity of a request: timestamp + provider + model
-    // + connectionId + apiKeyId + token counts. If only the endpoint is missing
-    // on the existing row, fill it in rather than inserting a duplicate.
+    // + connectionId + apiKeyId + token counts + request id. Without the request id two
+    // different requests that end in the same millisecond with the same counts (common with
+    // several worker processes) were taken for one and a row was lost. A row without an id (an
+    // older version, a writer that has none) is only matched by a record without one. If only
+    // the endpoint is missing on the existing row, fill it in rather than inserting a duplicate.
+    const requestId = entry.requestId || null;
     let inserted = false;
 
-    db.transaction(() => {
+    // IMMEDIATE: the write lock is taken before the read, so a write of another process waits
+    // busy_timeout. In a deferred transaction the read-then-insert failed at once with
+    // SQLITE_BUSY when another process wrote in between, and the row was lost.
+    db.immediate(() => {
       const existing = db
         .prepare(
           `SELECT id, endpoint FROM usage_history
@@ -653,6 +665,7 @@ export async function saveRequestUsage(entry: UsageEntry) {
              AND COALESCE(api_key_id, '')   = COALESCE(?, '')
              AND tokens_input  = ?
              AND tokens_output = ?
+             AND request_id IS ?
            ORDER BY id DESC LIMIT 1`
         )
         .get(
@@ -662,7 +675,8 @@ export async function saveRequestUsage(entry: UsageEntry) {
           entry.connectionId || null,
           entry.apiKeyId || null,
           tokensInput,
-          tokensOutput
+          tokensOutput,
+          requestId
         ) as { id: number; endpoint: string | null } | undefined;
 
       if (existing) {
@@ -681,8 +695,8 @@ export async function saveRequestUsage(entry: UsageEntry) {
         INSERT INTO usage_history (provider, model, connection_id, account_key, account_label,
           account_label_priority, api_key_id, api_key_name, tokens_input, tokens_output,
           tokens_cache_read, tokens_cache_creation, tokens_reasoning, service_tier, status, success,
-          latency_ms, ttft_ms, error_code, combo_strategy, endpoint, timestamp)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          latency_ms, ttft_ms, error_code, combo_strategy, endpoint, timestamp, request_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `
       ).run(
         entry.provider || null,
@@ -710,11 +724,12 @@ export async function saveRequestUsage(entry: UsageEntry) {
         entry.errorCode || null,
         entry.comboStrategy || entry.combo_strategy || null,
         entry.endpoint || null,
-        timestamp
+        timestamp,
+        requestId
       );
 
       inserted = true;
-    })();
+    });
 
     // Decoupled via the event bus so usageHistory never imports providerLimits
     // (which would pull the executors/translator graph into the type-check surface).
