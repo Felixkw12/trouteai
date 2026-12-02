@@ -69,6 +69,63 @@ check("strip: text beside the placeholder stays", strip(`a${PLACEHOLDER}b`) === 
   );
 }
 
+// 2b. Whitespace before any text block: never a text block of only whitespace
+const claudeRun = (deltas: Record<string, unknown>[], finish: string) => {
+  const state: Record<string, unknown> = { toolCalls: new Map() };
+  const events: any[] = [];
+  const mk = (i: number, delta: Record<string, unknown>, fin: string | null = null) => ({
+    id: "chatcmpl-fake",
+    object: "chat.completion.chunk",
+    created: 1,
+    model: "fake-model",
+    choices: [
+      { index: 0, delta: i === 0 ? { role: "assistant", ...delta } : delta, finish_reason: fin },
+    ],
+  });
+  deltas.forEach((d, i) => events.push(...(openaiToClaudeResponse(mk(i, d), state) || [])));
+  events.push(...(openaiToClaudeResponse(mk(deltas.length, {}, finish), state) || []));
+  events.push(...(openaiToClaudeResponse(null, state) || []));
+  const blocks = new Map<number, { type: string; text: string }>();
+  for (const e of events) {
+    if (e.type === "content_block_start")
+      blocks.set(e.index, { type: e.content_block.type, text: "" });
+    if (e.type === "content_block_delta" && e.delta?.type === "text_delta")
+      blocks.get(e.index)!.text += e.delta.text;
+  }
+  return [...blocks.values()];
+};
+{
+  const blocks = claudeRun(
+    [{ reasoning_content: "plan" }, { content: "\n\n" }, { content: "Answer." }],
+    "stop"
+  );
+  const texts = blocks.filter((b) => b.type === "text");
+  check(
+    "Claude stream: a blank line after the reasoning joins the answer's first text",
+    texts.length === 1 && texts[0].text === "\n\nAnswer.",
+    JSON.stringify(blocks)
+  );
+}
+{
+  const blocks = claudeRun(
+    [
+      { reasoning_content: "plan" },
+      { content: "\n\n" },
+      {
+        tool_calls: [
+          { index: 0, id: "call_1", type: "function", function: { name: "Read", arguments: "{}" } },
+        ],
+      },
+    ],
+    "tool_calls"
+  );
+  check(
+    "Claude stream: whitespace before a tool call makes no text block",
+    blocks.every((b) => b.type !== "text"),
+    JSON.stringify(blocks)
+  );
+}
+
 // 3. OpenAI stream -> Responses stream
 {
   const state: any = initState(FORMATS.OPENAI_RESPONSES);

@@ -332,7 +332,22 @@ export function openaiToClaudeResponse(chunk, state) {
   // block emission is skipped when nothing meaningful remains; the chunk
   // may still carry tool_calls / finish_reason below, which must still run.
   if (delta?.content) {
-    const strippedContent = stripInternalReasoningPlaceholder(delta.content);
+    let strippedContent = stripInternalReasoningPlaceholder(delta.content);
+    // Whitespace that comes before a text block has begun (the blank line after the reasoning,
+    // or before a tool call) waits for real text: a text block of only whitespace is refused by
+    // the Claude API when the client sends it back, and it would end the thinking block early.
+    if (
+      strippedContent &&
+      !state.textBlockStarted &&
+      !state._xmlInvokeBuffer &&
+      strippedContent.trim() === ""
+    ) {
+      state._leadingWhitespace = (state._leadingWhitespace || "") + strippedContent;
+      strippedContent = "";
+    } else if (strippedContent && state._leadingWhitespace) {
+      strippedContent = state._leadingWhitespace + strippedContent;
+      state._leadingWhitespace = "";
+    }
     if (strippedContent) {
       stopThinkingBlock(state, results);
 
