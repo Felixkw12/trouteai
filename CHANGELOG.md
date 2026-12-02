@@ -3,6 +3,24 @@
 What changed in each TRouteAI release. Update with `trouteai update`; on a hosting panel,
 deploy again.
 
+## 1.1.3 (2026-12-02): streamed answers keep their spaces
+
+### Fixed in this release
+
+- **Words no longer run together in streamed answers.** When the model sent the space between two
+  words, or the blank line between two paragraphs, as a piece of its own, the gateway threw that
+  piece away, so Claude Code and other clients showed "bandho" for "band ho" and paragraphs glued
+  together. It happened in the Claude and the Responses formats, most often with Kiro, which sends
+  such pieces often. Every piece of the answer now reaches the client as the model sent it. A
+  blank line that comes before the answer's first words, or before a tool call, is held back
+  until real text follows, so no answer part made only of spaces is sent; the Claude service
+  refuses such a part when the client sends the conversation back.
+- **An answer that names the thinking tag is no longer cut off (Kiro).** Claude on Kiro writes its
+  reasoning inside a thinking tag before the answer. When the answer itself later wrote that tag,
+  for example while explaining code that reads it, the gateway took everything after it for
+  reasoning, and the visible answer stopped in the middle of a sentence. Once the answer has
+  started, the tag is now part of the answer.
+
 ## 1.1.2 (2026-12-01): the command token works on Windows
 
 ### Fixed in this release
