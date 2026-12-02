@@ -17,10 +17,13 @@ export function isInternalReasoningPlaceholder(value: unknown): boolean {
  *
  * IMPORTANT: this runs per-delta on the streaming path, where a delta's
  * leading/trailing spaces are meaningful (e.g. "Hello, " + "world." + " Bye.").
+ * A delta can also be nothing but whitespace (" " between two words, "\n\n"
+ * between paragraphs): text without the placeholder is returned unchanged.
  * Only collapse to "" when the placeholder WAS the whole content — never trim
  * real content, or streamed deltas glue together with their spaces eaten.
  */
 export function stripInternalReasoningPlaceholder(value: string): string {
+  if (!value.includes(NON_ANTHROPIC_THINKING_PLACEHOLDER)) return value;
   const stripped = value.replaceAll(NON_ANTHROPIC_THINKING_PLACEHOLDER, "");
   return stripped.trim() === "" ? "" : stripped;
 }

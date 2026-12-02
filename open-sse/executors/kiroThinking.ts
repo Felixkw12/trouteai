@@ -25,6 +25,12 @@ export type KiroThinkingState = {
    * complete on the next slice (e.g. `<thi`).
    */
   pendingTag: string;
+  /**
+   * True once visible (non-whitespace) answer text was written. Claude on Kiro opens its
+   * reasoning block before the answer, so an opening tag after that point is the answer's own
+   * text (a model writing the tag's name), not reasoning: it stays in the content channel.
+   */
+  answerStarted?: boolean;
 };
 
 /**
@@ -55,7 +61,17 @@ export function splitInlineThinking(
   // frame: `</thinking>` is the longest at 11 chars.
   const PARTIAL_MAX = 11;
 
+  const emitContent = (s: string) => {
+    if (!state.answerStarted && s.trim() !== "") state.answerStarted = true;
+    onContent(s);
+  };
+
   while (text.length > 0) {
+    // Once the answer has begun, the rest of it is answer text, tags included.
+    if (!state.thinkingMode && state.answerStarted) {
+      emitContent(text);
+      return;
+    }
     const target = state.thinkingMode ? "</thinking>" : "<thinking>";
     const idx = text.indexOf(target);
 
@@ -73,7 +89,7 @@ export function splitInlineThinking(
       const flushable = text.slice(0, holdFrom);
       if (flushable) {
         if (state.thinkingMode) onReasoning(flushable);
-        else onContent(flushable);
+        else emitContent(flushable);
       }
       state.pendingTag = text.slice(holdFrom);
       return;
@@ -82,9 +98,15 @@ export function splitInlineThinking(
     // Found a complete target tag. Flush everything before it in the current
     // mode, flip the mode, and keep walking the remainder.
     const before = text.slice(0, idx);
-    if (before) {
-      if (state.thinkingMode) onReasoning(before);
-      else onContent(before);
+    if (state.thinkingMode) {
+      if (before) onReasoning(before);
+    } else {
+      if (before) emitContent(before);
+      if (state.answerStarted) {
+        // Answer text came first: the tag is part of the answer.
+        emitContent(text.slice(idx));
+        return;
+      }
     }
     state.thinkingMode = !state.thinkingMode;
     text = text.slice(idx + target.length);
